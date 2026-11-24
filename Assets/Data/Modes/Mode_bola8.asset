@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f868a51a3d95aa440bb2e905cdc28283, type: 3}
+  m_Name: Mode_bola8
+  m_EditorClassIdentifier: Assembly-CSharp::TacoTorto.Core.GameModeDefinition
+  id: bola8
+  displayName: Bola 8
+  description: "Duas turmas, uma bola 8 e muita pose. Enca\xE7apar a 8 na hora errada \xE9 derrota na certa."
+  available: 0
+  sceneName: 
