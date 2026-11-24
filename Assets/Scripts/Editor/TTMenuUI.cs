@@ -128,22 +128,17 @@ namespace TacoTorto.EditorTools
             Place(root, TL, TL, new Vector2(90f, -50f), new Vector2(760f, 470f));
             var letters = new List<RectTransform>();
 
-            const float s1 = 175f, s2 = 205f, kern = -8f, cueSize = 190f;
+            const float s1 = 175f, s2 = 205f, kern = -8f;
 
-            // linha 1: t a [C] o   (o C é um taco quebrado)
-            float wT = Measure("t", s1), wA = Measure("a", s1), wO = Measure("o", s1);
-            float total1 = wT + wA + cueSize + wO + kern * 3f;
+            // linha 1: t a c o
+            float wT = Measure("t", s1), wA = Measure("a", s1), wC = Measure("c", s1), wO = Measure("o", s1);
+            float total1 = wT + wA + wC + wO + kern * 3f;
             float x = (760f - total1) * 0.5f;
             const float y1 = 345f;
             letters.Add(LogoLetter(root, "t", s1, Cream, new Vector2(x + wT * 0.5f, y1), 3f)); x += wT + kern;
             letters.Add(LogoLetter(root, "a", s1, Cream, new Vector2(x + wA * 0.5f, y1), -2f)); x += wA + kern;
 
-            var c = Img("C_Taco", root, sCue, Color.white);
-            c.preserveAspect = true;
-            Place(c.rectTransform, BL, Mid, new Vector2(x + cueSize * 0.5f, y1 + 6f), new Vector2(cueSize, cueSize));
-            c.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -2f);
-            letters.Add(c.rectTransform);
-            x += cueSize + kern;
+            letters.Add(LogoLetter(root, "c", s1, Cream, new Vector2(x + wC * 0.5f, y1), -2f)); x += wC + kern;
 
             letters.Add(LogoLetter(root, "o", s1, Cream, new Vector2(x + wO * 0.5f, y1), 3f));
 
