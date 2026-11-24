@@ -44,6 +44,7 @@ namespace TacoTorto.Menu
             for (int i = 0; i < n; i++)
             {
                 baseScale[i] = letters[i].localScale;
+                basePos[i] = letters[i].anchoredPosition;
                 baseRot[i] = letters[i].localEulerAngles.z;
                 if (baseRot[i] > 180f) baseRot[i] -= 360f;
                 letterEntrance[i] = 0f;
@@ -65,7 +66,6 @@ namespace TacoTorto.Menu
             yield return null;
             Canvas.ForceUpdateCanvases();
             yield return null;
-            for (int i = 0; i < letters.Length; i++) basePos[i] = letters[i].anchoredPosition;
             for (int i = 0; i < letters.Length; i++) letters[i].localScale = Vector3.zero;
             PlayIntro();
         }
