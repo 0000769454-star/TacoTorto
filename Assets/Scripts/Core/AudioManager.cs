@@ -1,14 +1,25 @@
 using UnityEngine;
+using UnityEngine.Audio;
 
 namespace TacoTorto.Core
 {
     /// <summary>
-    /// Gerencia música e efeitos sonoros e aplica os volumes de GameSettings.
-    /// Persiste entre cenas.
+    /// Gerencia música e efeitos sonoros. Os três volumes de GameSettings (geral, música e efeitos)
+    /// são aplicados no AudioMixer (parâmetros expostos MasterVolume, MusicVolume e SfxVolume, em dB).
+    /// Sem mixer atribuído, cai para o volume das AudioSources. Persiste entre cenas.
     /// </summary>
     public class AudioManager : MonoBehaviour
     {
+        public const string MasterParam = "MasterVolume";
+        public const string MusicParam = "MusicVolume";
+        public const string SfxParam = "SfxVolume";
+
         public static AudioManager Instance { get; private set; }
+
+        [Header("Mixer")]
+        [SerializeField] AudioMixer mixer;
+        [SerializeField] AudioMixerGroup musicGroup;
+        [SerializeField] AudioMixerGroup sfxGroup;
 
         [Header("Fontes")]
         [SerializeField] AudioSource musicSource;
@@ -30,6 +41,9 @@ namespace TacoTorto.Core
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
+            if (musicSource != null && musicGroup != null) musicSource.outputAudioMixerGroup = musicGroup;
+            if (sfxSource != null && sfxGroup != null) sfxSource.outputAudioMixerGroup = sfxGroup;
+
             GameSettings.Load();
             GameSettings.Changed += Apply;
             Apply();
@@ -37,16 +51,36 @@ namespace TacoTorto.Core
             if (menuMusic != null) PlayMusic(menuMusic);
         }
 
+        void Start() { Apply(); } // o mixer só aceita valores depois do primeiro frame em algumas versões
+
         void OnDestroy()
         {
             if (Instance == this) GameSettings.Changed -= Apply;
         }
 
+        void OnApplicationPause(bool paused) { if (paused) GameSettings.Save(); }
+        void OnApplicationQuit() { GameSettings.Save(); }
+
+        /// <summary>Converte volume linear (0..1) para decibéis do mixer.</summary>
+        public static float ToDecibels(float linear) => linear <= 0.0001f ? -80f : Mathf.Clamp(20f * Mathf.Log10(linear), -80f, 0f);
+
         void Apply()
         {
-            AudioListener.volume = GameSettings.Master;
-            if (musicSource != null) musicSource.volume = GameSettings.Music * musicBaseVolume;
-            if (sfxSource != null) sfxSource.volume = GameSettings.Sfx;
+            if (mixer != null)
+            {
+                AudioListener.volume = 1f;
+                mixer.SetFloat(MasterParam, ToDecibels(GameSettings.Master));
+                mixer.SetFloat(MusicParam, ToDecibels(GameSettings.Music));
+                mixer.SetFloat(SfxParam, ToDecibels(GameSettings.Sfx));
+                if (musicSource != null) musicSource.volume = musicBaseVolume;
+                if (sfxSource != null) sfxSource.volume = 1f;
+            }
+            else
+            {
+                AudioListener.volume = GameSettings.Master;
+                if (musicSource != null) musicSource.volume = GameSettings.Music * musicBaseVolume;
+                if (sfxSource != null) sfxSource.volume = GameSettings.Sfx;
+            }
         }
 
         public void PlayMusic(AudioClip clip)

@@ -160,12 +160,13 @@ namespace TacoTorto.EditorTools
 
             // subtítulo
             var sub = Rect("Subtitulo", root);
-            Place(sub, BL, Mid, new Vector2(380f, 34f), new Vector2(720f, 70f));
+            Place(sub, BL, Mid, new Vector2(380f, 44f), new Vector2(760f, 80f));
             var subGroup = sub.gameObject.AddComponent<CanvasGroup>();
             var line = Img("Fio", sub, sDivider, new Color(Gold.r, Gold.g, Gold.b, 0.85f));
-            Place(line.rectTransform, Mid, Mid, new Vector2(0f, 24f), new Vector2(640f, 22f));
-            var st = Txt("Texto", sub, "SINUCA 3D  •  A MIRA É TORTA, O ESTILO NÃO", fBody, 26f, Cream, TextAlignmentOptions.Center, 4f);
-            Place(st.rectTransform, Mid, Mid, new Vector2(0f, -14f), new Vector2(740f, 40f));
+            Place(line.rectTransform, Mid, Mid, new Vector2(0f, 26f), new Vector2(720f, 22f));
+            var st = Txt("Texto", sub, "SINUCA 3D<space=0.55em><color=#EDBD57>•</color><space=0.55em>A MIRA É TORTA, O ESTILO NÃO", fBody, 23f, Cream, TextAlignmentOptions.Center, 14f);
+            st.richText = true; st.wordSpacing = 8f;
+            Place(st.rectTransform, Mid, Mid, new Vector2(0f, -8f), new Vector2(760f, 44f));
 
             logoCtl = root.gameObject.AddComponent<LogoController>();
             var so = new SerializedObject(logoCtl);
@@ -329,15 +330,16 @@ namespace TacoTorto.EditorTools
             Stretch(bg.rectTransform, 0f, 9f, 0f, 9f);
 
             var fa = Rect("AreaPreenchimento", root);
-            Stretch(fa, 6f, 13f, 6f, 13f);
+            Stretch(fa, 22f, 13f, 22f, 13f); // mesma margem da área do puxador: o preenchimento termina no centro da bola
             var fill = Img("Preenchimento", fa, sTrack, Gold, true);
             fill.pixelsPerUnitMultiplier = 3f;
             Stretch(fill.rectTransform);
 
             var ha = Rect("AreaPuxador", root);
-            Stretch(ha, 20f, 0f, 20f, 0f);
+            Stretch(ha, 22f, 0f, 22f, 0f);
             var handle = Img("Puxador", ha, sHandle, Color.white, false, true);
-            Place(handle.rectTransform, Mid, Mid, Vector2.zero, new Vector2(52f, 52f));
+            // o Slider estica o puxador na vertical (âncoras 0..1): altura final = 40 (área) + 4 = 44, igual à largura → bola redonda
+            Place(handle.rectTransform, Mid, Mid, Vector2.zero, new Vector2(44f, 4f));
 
             var s = root.gameObject.AddComponent<Slider>();
             s.transition = Selectable.Transition.None;
@@ -354,7 +356,7 @@ namespace TacoTorto.EditorTools
 
         static void BuildMainScreen()
         {
-            mainScr = MakeScreen("Tela_Principal", new Vector2(90f, -510f), new Vector2(760f, 480f));
+            mainScr = MakeScreen("Tela_Principal", new Vector2(90f, -552f), new Vector2(760f, 480f));
             var t = mainScr.transform;
             btnPlay = MakeButton(t, "Btn_Jogar", "JOGAR", new Vector2(0f, 0f), new Vector2(560f, 104f),
                 "Monte uma partida contra o computador ou contra um amigo.");
@@ -520,7 +522,7 @@ namespace TacoTorto.EditorTools
         static RectTransform MakeRowLabel(Transform parent, string text, float y)
         {
             var l = Txt("Rotulo_" + text, parent, text, fBody, 30f, CreamDim, TextAlignmentOptions.MidlineLeft, 1f);
-            Place(l.rectTransform, TL, new Vector2(0f, 0.5f), new Vector2(70f, y), new Vector2(300f, 50f));
+            Place(l.rectTransform, TL, new Vector2(0f, 0.5f), new Vector2(70f, y), new Vector2(320f, 50f));
             return l.rectTransform;
         }
 
@@ -532,30 +534,39 @@ namespace TacoTorto.EditorTools
             MakeTitle(t, "CONFIGURAÇÕES", -36f);
             var items = new List<RectTransform>();
 
-            items.Add(MakeRowLabel(t, "Volume geral", -190f));
-            var master = MakeSlider(t, "Sl_Geral", new Vector2(380f, -190f), 430f);
-            var masterVal = MakeValueLabel(t, -190f);
+            items.Add(MakeRowLabel(t, "Volume geral", -180f));
+            var master = MakeSlider(t, "Sl_Geral", new Vector2(400f, -180f), 420f);
+            var masterVal = MakeValueLabel(t, -180f);
 
-            items.Add(MakeRowLabel(t, "Música", -278f));
-            var music = MakeSlider(t, "Sl_Musica", new Vector2(380f, -278f), 430f);
-            var musicVal = MakeValueLabel(t, -278f);
+            items.Add(MakeRowLabel(t, "Música", -272f));
+            var music = MakeSlider(t, "Sl_Musica", new Vector2(400f, -272f), 420f);
+            var musicVal = MakeValueLabel(t, -272f);
 
-            items.Add(MakeRowLabel(t, "Efeitos sonoros", -366f));
-            var sfx = MakeSlider(t, "Sl_Efeitos", new Vector2(380f, -366f), 430f);
-            var sfxVal = MakeValueLabel(t, -366f);
+            items.Add(MakeRowLabel(t, "Efeitos sonoros", -364f));
+            var sfx = MakeSlider(t, "Sl_Efeitos", new Vector2(400f, -364f), 420f);
+            var sfxVal = MakeValueLabel(t, -364f);
 
-            items.Add(MakeRowLabel(t, "Qualidade gráfica", -462f));
+            items.Add(MakeRowLabel(t, "Qualidade gráfica", -456f));
             var q = Rect("Seletor_Qualidade", t);
-            Place(q, TL, new Vector2(0f, 0.5f), new Vector2(380f, -462f), new Vector2(520f, 64f));
+            Place(q, TL, new Vector2(0f, 0.5f), new Vector2(400f, -456f), new Vector2(530f, 64f));
             Button qPrev, qNext; TMP_Text qLabel;
             MakeSelectorBody(q, out qPrev, out qNext, out qLabel);
 
-            items.Add(MakeRowLabel(t, "Tela cheia", -556f));
-            var fs = MakeButton(t, "Btn_TelaCheia", "DESLIGADA", new Vector2(380f, -556f + 35f), new Vector2(520f, 70f),
+            items.Add(MakeRowLabel(t, "Tela cheia", -548f));
+            var fs = MakeButton(t, "Btn_TelaCheia", "DESLIGADA", new Vector2(400f, -548f + 35f), new Vector2(530f, 70f),
                 "Alterna entre janela e tela cheia.", false, 30f);
             var fsLabel = fs.GetComponentInChildren<TMP_Text>();
 
             var back = MakeButton(t, "Btn_Voltar", "VOLTAR", new Vector2(70f, -650f), new Vector2(270f, 80f), "", true, 36f);
+
+            // separadores finos entre as configurações (ficam atrás dos controles)
+            float[] rowY = { -180f, -272f, -364f, -456f, -548f };
+            for (int i = 0; i < 4; i++)
+            {
+                var sep = Img("Sep_" + (i + 1), t, null, new Color(Gold.r, Gold.g, Gold.b, 0.16f));
+                Place(sep.rectTransform, TL, new Vector2(0f, 0.5f), new Vector2(70f, (rowY[i] + rowY[i + 1]) * 0.5f), new Vector2(860f, 2f));
+                sep.rectTransform.SetSiblingIndex(3 + i);
+            }
 
             var ss = settingsScr.gameObject.AddComponent<SettingsScreen>();
             var so = new SerializedObject(ss);

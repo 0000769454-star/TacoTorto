@@ -55,6 +55,14 @@ namespace TacoTorto.EditorTools
             var so = new SerializedObject(go.GetComponent<AudioManager>());
             SetObj(so, "musicSource", music.GetComponent<AudioSource>());
             SetObj(so, "sfxSource", sfx.GetComponent<AudioSource>());
+            var mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>("Assets/Audio/TacoTortoMixer.mixer");
+            if (mixer != null)
+            {
+                var gMusic = mixer.FindMatchingGroups("Music"); var gSfx = mixer.FindMatchingGroups("SFX");
+                SetObj(so, "mixer", mixer);
+                if (gMusic.Length > 0) { SetObj(so, "musicGroup", gMusic[0]); music.GetComponent<AudioSource>().outputAudioMixerGroup = gMusic[0]; }
+                if (gSfx.Length > 0) { SetObj(so, "sfxGroup", gSfx[0]); sfx.GetComponent<AudioSource>().outputAudioMixerGroup = gSfx[0]; }
+            }
             SetObj(so, "menuMusic", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Music/music_menu_lounge.wav"));
             SetObj(so, "hoverClip", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/sfx_hover.wav"));
             SetObj(so, "clickClip", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/sfx_click.wav"));

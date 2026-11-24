@@ -161,9 +161,9 @@ namespace TacoTorto.EditorTools
         static void BuildBalls(Transform world)
         {
             ballRoot = Group("Bolas", world, new Vector3(0f, TableTop, 0f));
-            var sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+            var sphere = EnsureBallMesh(); // malha própria (diâmetro 1): a Sphere.fbx embutida tem diâmetro 2
             float diameter = BallR * 2f;
-            float d = diameter + 0.0006f;
+            float d = diameter + 0.0012f;
 
             var rows = new[] { new[] { 1 }, new[] { 9, 2 }, new[] { 10, 8, 3 }, new[] { 11, 4, 14, 5 }, new[] { 6, 13, 15, 7, 12 } };
             var rng = new System.Random(8);
@@ -183,9 +183,41 @@ namespace TacoTorto.EditorTools
                     else if (id == 13) { x = -0.18f; z = 0.36f; }
                     else if (id == 11) { x = 0.95f; z = -0.33f; }
                     else if (id == 4) { x = 0.34f; z = 0.2f; }
-                    else { x += (float)(rng.NextDouble() - 0.5) * 0.004f; z += (float)(rng.NextDouble() - 0.5) * 0.004f; }
+                    else { x += (float)(rng.NextDouble() - 0.5) * 0.0008f; z += (float)(rng.NextDouble() - 0.5) * 0.0008f; }
                     AddBall(sphere, id, new Vector3(x, BallR, z), diameter);
                 }
+        }
+
+        static Mesh EnsureBallMesh()
+        {
+            const string path = "Assets/Models/BilliardBall.asset";
+            var m = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (m != null) return m;
+            int seg = 96, ring = 64;
+            var verts = new List<Vector3>(); var norms = new List<Vector3>(); var uvs = new List<Vector2>(); var tans = new List<Vector4>(); var tris = new List<int>();
+            for (int y = 0; y <= ring; y++)
+            {
+                float v = (float)y / ring, phi = Mathf.PI * v;
+                for (int x = 0; x <= seg; x++)
+                {
+                    float u = (float)x / seg, th = u * Mathf.PI * 2f;
+                    var n = new Vector3(Mathf.Sin(phi) * Mathf.Cos(th), Mathf.Cos(phi), Mathf.Sin(phi) * Mathf.Sin(th));
+                    verts.Add(n * 0.5f); norms.Add(n); uvs.Add(new Vector2(u, 1f - v));
+                    tans.Add(new Vector4(-Mathf.Sin(th), 0f, Mathf.Cos(th), -1f));
+                }
+            }
+            for (int y = 0; y < ring; y++)
+                for (int x = 0; x < seg; x++)
+                {
+                    int a = y * (seg + 1) + x, b = a + seg + 1;
+                    tris.Add(a); tris.Add(a + 1); tris.Add(b);
+                    tris.Add(a + 1); tris.Add(b + 1); tris.Add(b);
+                }
+            m = new Mesh { name = "BilliardBall", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            m.SetVertices(verts); m.SetNormals(norms); m.SetUVs(0, uvs); m.SetTangents(tans); m.SetTriangles(tris, 0);
+            m.RecalculateBounds();
+            AssetDatabase.CreateAsset(m, path);
+            return m;
         }
 
         static void AddBall(Mesh sphere, int id, Vector3 localPos, float diameter)

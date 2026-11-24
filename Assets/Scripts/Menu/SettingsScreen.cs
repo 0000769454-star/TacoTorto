@@ -24,6 +24,8 @@ namespace TacoTorto.Menu
         [SerializeField] TMP_Text fullscreenLabel;
 
         float lastTick;
+        float lastChange = -1f;
+        bool dirty;
 
         void Start()
         {
@@ -34,16 +36,35 @@ namespace TacoTorto.Menu
             sfxSlider.SetValueWithoutNotify(GameSettings.Sfx);
             RefreshLabels();
 
-            masterSlider.onValueChanged.AddListener(v => { GameSettings.SetMaster(v); RefreshLabels(); Tick(); });
-            musicSlider.onValueChanged.AddListener(v => { GameSettings.SetMusic(v); RefreshLabels(); });
-            sfxSlider.onValueChanged.AddListener(v => { GameSettings.SetSfx(v); RefreshLabels(); Tick(); });
+            masterSlider.onValueChanged.AddListener(v => { GameSettings.SetMaster(v); RefreshLabels(); Tick(); MarkDirty(); });
+            musicSlider.onValueChanged.AddListener(v => { GameSettings.SetMusic(v); RefreshLabels(); MarkDirty(); });
+            sfxSlider.onValueChanged.AddListener(v => { GameSettings.SetSfx(v); RefreshLabels(); Tick(); MarkDirty(); });
 
             qualityPrev.onClick.AddListener(() => ChangeQuality(-1));
             qualityNext.onClick.AddListener(() => ChangeQuality(1));
             fullscreenButton.onClick.AddListener(() => { GameSettings.SetFullscreen(!Screen.fullScreen); RefreshLabels(); });
         }
 
-        void OnDisable() { GameSettings.Save(); }
+        void OnEnable()
+        {
+            // reabrir a tela sempre reflete o que está salvo
+            if (masterSlider == null) return;
+            GameSettings.Load();
+            masterSlider.SetValueWithoutNotify(GameSettings.Master);
+            musicSlider.SetValueWithoutNotify(GameSettings.Music);
+            sfxSlider.SetValueWithoutNotify(GameSettings.Sfx);
+            RefreshLabels();
+        }
+
+        void OnDisable() { GameSettings.Save(); dirty = false; }
+
+        void MarkDirty() { dirty = true; lastChange = Time.unscaledTime; }
+
+        // grava em disco pouco depois do último movimento do slider (sem gravar a cada frame)
+        void Update()
+        {
+            if (dirty && Time.unscaledTime - lastChange > 0.5f) { GameSettings.Save(); dirty = false; }
+        }
 
         void Tick()
         {
