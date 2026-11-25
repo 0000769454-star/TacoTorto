@@ -34,6 +34,7 @@ namespace TacoTorto.Core
         public AudioClip ballClickClip;
 
         [SerializeField, Range(0f, 1f)] float musicBaseVolume = 0.55f;
+        float duck = 1f;
 
         void Awake()
         {
@@ -72,16 +73,19 @@ namespace TacoTorto.Core
                 mixer.SetFloat(MasterParam, ToDecibels(GameSettings.Master));
                 mixer.SetFloat(MusicParam, ToDecibels(GameSettings.Music));
                 mixer.SetFloat(SfxParam, ToDecibels(GameSettings.Sfx));
-                if (musicSource != null) musicSource.volume = musicBaseVolume;
+                if (musicSource != null) musicSource.volume = musicBaseVolume * duck;
                 if (sfxSource != null) sfxSource.volume = 1f;
             }
             else
             {
                 AudioListener.volume = GameSettings.Master;
-                if (musicSource != null) musicSource.volume = GameSettings.Music * musicBaseVolume;
+                if (musicSource != null) musicSource.volume = GameSettings.Music * musicBaseVolume * duck;
                 if (sfxSource != null) sfxSource.volume = GameSettings.Sfx;
             }
         }
+
+        /// <summary>Abaixa a música ambiente (0 = muda, 1 = normal), p.ex. enquanto a jukebox toca.</summary>
+        public void SetDuck(float d) { duck = Mathf.Clamp01(d); Apply(); }
 
         public void PlayMusic(AudioClip clip)
         {

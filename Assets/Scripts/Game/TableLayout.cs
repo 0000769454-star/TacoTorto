@@ -12,12 +12,13 @@ namespace TacoTorto.Game
         public const float BallRadius = 0.03f;
         public const float BallY = FeltY + BallRadius;
 
-        public const float HalfX = 1.325f;         // face interna das tabelas (eixo longo)
-        public const float HalfZ = 0.69f;          // face interna das tabelas (eixo curto)
+        public const float HalfX = 1.27f;          // face visível da borracha (eixo longo)
+        public const float HalfZ = 0.64f;          // face visível da borracha (eixo curto)
         public const float CushionThickness = 0.14f;
 
         // Espaço livre deixado nas tabelas para as bocas das caçapas
-        public const float CornerGap = 0.09f;
+        public const float CornerGap = 0.09f;      // vão no eixo X (bocas de canto)
+        public const float CornerGapZ = 0.06f;     // vão no eixo Z (bocas de canto)
         public const float SideHalfGap = 0.085f;
 
         public static readonly Vector3 CueSpot = new Vector3(-0.65f, BallY, 0f);

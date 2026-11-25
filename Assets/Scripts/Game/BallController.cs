@@ -70,7 +70,23 @@ namespace TacoTorto.Game
         {
             if (State != BallState.OnTable) { IsMoving = false; return; }
 
-            if (TableLayout.IsOutOfBounds(Body.position)) { Pocket(null); return; }
+            if (TableLayout.IsOutOfBounds(Body.position)) { Pocket(PocketController.Nearest(Body.position)); return; }
+
+            // além da borracha só é possível pela boca de uma caçapa: captura na caçapa mais próxima
+            Vector3 bp = Body.position;
+            bool beyondX = Mathf.Abs(bp.x) > TableLayout.HalfX + 0.045f;
+            bool beyondZ = Mathf.Abs(bp.z) > TableLayout.HalfZ + 0.045f;
+            if (beyondX || beyondZ)
+            {
+                var pk = PocketController.Nearest(bp);
+                if (pk != null) { Pocket(pk); return; }
+            }
+            else if (bp.y < TableLayout.BallY - 0.012f)
+            {
+                // anti-atravessamento: a bola nunca pode afundar no feltro dentro da área jogável
+                Body.position = new Vector3(bp.x, TableLayout.BallY, bp.z);
+                Body.linearVelocity = new Vector3(Body.linearVelocity.x, 0f, Body.linearVelocity.z);
+            }
 
             Vector3 v = Body.linearVelocity;
             Vector3 flat = new Vector3(v.x, 0f, v.z);

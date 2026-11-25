@@ -59,7 +59,7 @@ public static class TTGameSceneBuilder
                 Tip(fisica.transform, new Vector3(side * b, TableLayout.BallY, s * (hz + TipRadius)), cushionMat);
             }
             // tabelas curtas (leste/oeste)
-            float zEnd = hz - TableLayout.CornerGap;
+            float zEnd = hz - TableLayout.CornerGapZ;
             Segment(fisica.transform, "Tabela_" + (s > 0 ? "L" : "O"),
                 new Vector3(s * (hx + TableLayout.CushionThickness * 0.5f), cy, 0f),
                 new Vector3(TableLayout.CushionThickness, CushionH, zEnd * 2f), cushionMat);
@@ -79,7 +79,7 @@ public static class TTGameSceneBuilder
             g.AddComponent<SphereCollider>();
             var pc = g.AddComponent<PocketController>();
             pc.isSide = side;
-            pc.captureRadius = side ? 0.07f : 0.075f;
+            pc.captureRadius = side ? 0.08f : 0.09f;
         }
         log.AppendLine("6 caçapas criadas.");
 

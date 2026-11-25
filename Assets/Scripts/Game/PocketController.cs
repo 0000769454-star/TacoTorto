@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TacoTorto.Game
@@ -12,7 +13,26 @@ namespace TacoTorto.Game
         public float captureRadius = 0.075f;
         public bool isSide;
 
+        public static readonly List<PocketController> All = new List<PocketController>();
         public Vector3 Center => transform.position;
+
+        void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+        void OnDisable() { All.Remove(this); }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { All.Clear(); }
+
+        /// <summary>Caçapa mais próxima de um ponto (no plano).</summary>
+        public static PocketController Nearest(Vector3 p)
+        {
+            PocketController best = null; float bd = float.MaxValue;
+            foreach (var pk in All)
+            {
+                Vector3 d = pk.Center - p; d.y = 0f;
+                if (d.sqrMagnitude < bd) { bd = d.sqrMagnitude; best = pk; }
+            }
+            return best;
+        }
 
         void Awake()
         {
