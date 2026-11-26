@@ -49,6 +49,11 @@ namespace TacoTorto.Core
             if (sfxSource != null) sfxSource.volume = GameSettings.Sfx;
         }
 
+        public void PauseMusic() { if (musicSource != null) musicSource.Pause(); }
+        public void ResumeMusic() { if (musicSource != null) musicSource.UnPause(); }
+        public void StopMusic() { if (musicSource != null) musicSource.Stop(); }
+        public bool MusicPlaying => musicSource != null && musicSource.isPlaying;
+
         public void PlayMusic(AudioClip clip)
         {
             if (musicSource == null || clip == null) return;
