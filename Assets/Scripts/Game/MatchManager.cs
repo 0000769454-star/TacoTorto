@@ -45,12 +45,12 @@ namespace TacoTorto.Game
 
         void OnDestroy() { if (Instance == this) Instance = null; }
 
-        /// <summary>Posiciona as três bolas do Bolinho: branca no fundo, duas coloridas à frente.</summary>
+        /// <summary>Posiciona as 4 bolas do Bolinho: o bolão (branca) no fundo e as 3 bolas de jogo à frente.</summary>
         public void RackBalls()
         {
             ShotInProgress = false;
             stillTimer = 0f;
-            Vector3[] spots = { TableLayout.ColoredSpotA, TableLayout.ColoredSpotB };
+            Vector3[] spots = TableLayout.ColoredSpots;
 
             if (cueBall != null)
             {
@@ -74,12 +74,15 @@ namespace TacoTorto.Game
         }
 
         /// <summary>Executa a tacada: só é aceita com a mesa parada.</summary>
-        public bool Shoot(Vector3 direction, float power01)
+        public bool Shoot(Vector3 direction, float power01) => Shoot(direction, power01, Vector2.zero);
+
+        /// <summary>Executa a tacada com deslocamento de impacto (x = efeito lateral, y = top/draw -1..1).</summary>
+        public bool Shoot(Vector3 direction, float power01, Vector2 spinOffset)
         {
             if (ShotInProgress || cueBall == null || !cueBall.IsOnTable || AnyBallMoving()) return false;
 
             power01 = Mathf.Clamp01(power01);
-            cueBall.Launch(direction, Mathf.Lerp(0.4f, maxShotSpeed, power01));
+            cueBall.Launch(direction, Mathf.Lerp(0.4f, maxShotSpeed, power01), spinOffset);
             ShotInProgress = true;
             stillTimer = 0f;
             ShotStarted?.Invoke(power01);

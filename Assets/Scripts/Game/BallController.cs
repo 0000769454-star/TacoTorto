@@ -34,6 +34,7 @@ namespace TacoTorto.Game
         /// <summary>Disparado assim que a bola é capturada por uma caçapa.</summary>
         public static event Action<BallController, PocketController> BallPocketed;
 
+        public static int FailsafeHits;
         public BallState State { get; private set; } = BallState.OnTable;
         public Rigidbody Body { get; private set; }
         public Vector3 SpawnPosition { get; set; }
@@ -64,6 +65,9 @@ namespace TacoTorto.Game
             Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             Body.interpolation = RigidbodyInterpolation.Interpolate;
             Body.sleepThreshold = 0.005f;
+            Body.solverIterations = 12;
+            Body.solverVelocityIterations = 8;
+            Body.maxDepenetrationVelocity = 6f;
         }
 
         void FixedUpdate()
@@ -74,9 +78,10 @@ namespace TacoTorto.Game
 
             // além da borracha só é possível pela boca de uma caçapa: captura na caçapa mais próxima
             Vector3 bp = Body.position;
-            bool beyondX = Mathf.Abs(bp.x) > TableLayout.HalfX + 0.045f;
-            bool beyondZ = Mathf.Abs(bp.z) > TableLayout.HalfZ + 0.045f;
-            if (beyondX || beyondZ)
+            // o centro da bola passou da linha da borracha dentro da boca de uma caçapa: ela caiu
+            bool beyondX = Mathf.Abs(bp.x) > TableLayout.HalfX + 0.012f;
+            bool beyondZ = Mathf.Abs(bp.z) > TableLayout.HalfZ + 0.012f;
+            if ((beyondX || beyondZ) && TableGeometry.NearMouth(new Vector2(bp.x, bp.z), 0f))
             {
                 var pk = PocketController.Nearest(bp);
                 if (pk != null) { Pocket(pk); return; }
@@ -86,6 +91,21 @@ namespace TacoTorto.Game
                 // anti-atravessamento: a bola nunca pode afundar no feltro dentro da área jogável
                 Body.position = new Vector3(bp.x, TableLayout.BallY, bp.z);
                 Body.linearVelocity = new Vector3(Body.linearVelocity.x, 0f, Body.linearVelocity.z);
+            }
+
+            // rede de segurança: bola que passou da borracha fora de uma boca de caçapa volta para dentro (nunca fica presa/escapa)
+            {
+                float mx = TableLayout.HalfX - TableLayout.BallRadius, mz = TableLayout.HalfZ - TableLayout.BallRadius;
+                if ((Mathf.Abs(bp.x) > mx + 0.004f || Mathf.Abs(bp.z) > mz + 0.004f) && !TableGeometry.NearMouth(new Vector2(bp.x, bp.z), 0f))
+                {
+                    Vector3 fix = new Vector3(Mathf.Clamp(bp.x, -mx, mx), bp.y, Mathf.Clamp(bp.z, -mz, mz));
+                    FailsafeHits++;
+                    Body.position = fix;
+                    Vector3 vv = Body.linearVelocity;
+                    if (Mathf.Abs(bp.x) > mx) vv.x = -Mathf.Sign(bp.x) * Mathf.Abs(vv.x) * 0.6f;
+                    if (Mathf.Abs(bp.z) > mz) vv.z = -Mathf.Sign(bp.z) * Mathf.Abs(vv.z) * 0.6f;
+                    Body.linearVelocity = vv;
+                }
             }
 
             Vector3 v = Body.linearVelocity;
@@ -127,14 +147,21 @@ namespace TacoTorto.Game
         }
 
         /// <summary>Define a velocidade da bola (usado pela tacada).</summary>
-public void Launch(Vector3 direction, float speed)
+        public void Launch(Vector3 direction, float speed) => Launch(direction, speed, Vector2.zero);
+
+        /// <summary>Define velocidade e rotação inicial (ponto de impacto: x = lateral, y = topo/baixo -1..1).</summary>
+        public void Launch(Vector3 direction, float speed, Vector2 spinOffset)
         {
             if (State != BallState.OnTable) return;
             direction.y = 0f;
             Vector3 d = direction.normalized;
             Body.linearVelocity = d * speed;
-            // sai rolando (sem deslizar), para a força escolhida ser a velocidade real do impacto
-            Body.angularVelocity = Vector3.Cross(Vector3.up, d) * (speed / TableLayout.BallRadius);
+            // rolamento natural + efeito aplicado pelo ponto de impacto na bola branca
+            Vector3 rollAxis = Vector3.Cross(Vector3.up, d);
+            float baseOmega = speed / TableLayout.BallRadius;
+            float followFactor = 1f + Mathf.Clamp(spinOffset.y, -1f, 1f) * 1.15f; // +1 = seguidinha, -1 = puxadinha
+            float sideSpin = Mathf.Clamp(spinOffset.x, -1f, 1f) * baseOmega * 0.7f;
+            Body.angularVelocity = rollAxis * (baseOmega * followFactor) + Vector3.up * sideSpin;
             IsMoving = true;
         }
 
@@ -145,6 +172,7 @@ public void Launch(Vector3 direction, float speed)
             BallHitCushion = null;
             BallPocketed = null;
             nextSerial = 0;
+            FailsafeHits = 0;
         }
 
 

@@ -93,7 +93,7 @@ namespace TacoTorto.Game
 
         void Start()
         {
-            body.seated = true; body.crossLegs = true; body.freezeWalk = true; body.hasLook = true;
+            body.seated = true; body.crossLegs = false; body.freezeWalk = true; body.hasLook = true;
             nextDrink = Time.time + Random.Range(3f, 6f);
             gazePoint = new Vector3(0f, 0.85f, 0f);
             EnsureAnchors();
@@ -150,7 +150,7 @@ namespace TacoTorto.Game
         void LateUpdate()
         {
             if (body == null) return;
-            body.seated = true; body.crossLegs = true; body.freezeWalk = true;
+            body.seated = true; body.crossLegs = false; body.freezeWalk = true;
             body.hasLook = true;
             body.lookPoint = Vector3.Lerp(body.lookPoint, gazePoint, 1f - Mathf.Exp(-3f * Time.deltaTime));
 
@@ -177,40 +177,38 @@ namespace TacoTorto.Game
             Vector3 M = mouthTarget != null ? mouthTarget.position
                       : (hd != null ? hd.TransformPoint(new Vector3(0f, 0.05f, 0.1f)) : transform.position + Vector3.up * 1.4f);
 
-            // repouso: taça em pé diante do colo
-            Vector3 restOrigin = transform.TransformPoint(new Vector3(0.19f, 0.90f, 0.38f));
+            // repouso: taça em pé diante do colo/lateral direita, sem invadir a mesa
+            Vector3 restOrigin = transform.TransformPoint(new Vector3(0.22f, 0.88f, 0.34f));
             Quaternion restRot = Quaternion.LookRotation(transform.forward, Vector3.up);
 
             // pré-bebida: taça diante do peito/queixo, quase em pé
             GlassFrame(F, U, PreTilt, out Vector3 gAxisP, out Vector3 gFwdP);
             Quaternion preRot = Quaternion.LookRotation(gFwdP, gAxisP);
-            Vector3 preOrigin = M + F * 0.17f - U * 0.30f;
+            Vector3 preOrigin = M + F * 0.19f - U * 0.28f;
 
             Vector3 origin = Vector3.Lerp(restOrigin, preOrigin, lift);
             Quaternion rot = Quaternion.Slerp(restRot, preRot, lift);
 
-            // beber: inclina e leva a borda (lado próximo) aos lábios
+            // beber: inclina e leva a borda (lado próximo) aos lábios sem atravessar o rosto
             if (tl > 0.001f)
             {
-                float theta = Mathf.Lerp(PreTilt, MaxTilt, tl) + sipK * 6f;
+                float theta = Mathf.Lerp(PreTilt, MaxTilt, tl) + sipK * 5f;
                 GlassFrame(F, U, theta, out Vector3 gAxis, out Vector3 gFwd);
                 Quaternion dRot = Quaternion.LookRotation(gFwd, gAxis);
                 Vector3 rimLocal = new Vector3(0f, RimY, -RimR);
-                Vector3 dOrigin = M + F * 0.004f - U * 0.004f - dRot * rimLocal;
+                Vector3 dOrigin = M + F * 0.018f - U * 0.005f - dRot * rimLocal;
                 origin = Vector3.Lerp(origin, dOrigin, tl);
                 rot = Quaternion.Slerp(rot, dRot, Mathf.Clamp01(tl * 1.1f));
             }
             glass.SetPositionAndRotation(origin, rot);
 
-            // mão: segura a haste. Punho em "aperto de mão": polegar para cima, costas da mão para fora.
+            // mão: segura a haste com as costas da mão voltadas naturalmente para fora/direita
             Vector3 stem = handTarget != null ? handTarget.position : glass.TransformPoint(new Vector3(0f, StemHold, 0f));
             Vector3 gUp = glass.up;
             Vector3 sh = body.ShoulderPos(1);
             Vector3 f = stem - sh; if (f.sqrMagnitude < 1e-5f) f = transform.forward; f.Normalize();
-            Vector3 b = Vector3.Cross(f, -gUp);
-            if (b.sqrMagnitude < 0.02f) b = transform.right;
-            b.Normalize();
-            Vector3 wrist = stem - f * 0.055f + b * 0.03f;
+            Vector3 b = (transform.right * 0.82f + transform.forward * 0.35f + Vector3.Cross(f, -gUp) * 0.35f).normalized;
+            Vector3 wrist = stem - f * 0.048f + b * 0.025f;
 
             // se o punho estiver fora do alcance do braço do modelo, a taça acompanha a mão (nunca flutua longe dela)
             if (modelAnim != null)

@@ -13,7 +13,7 @@ namespace TacoTorto.Game
         public const float BallY = FeltY + BallRadius;
 
         public const float HalfX = 1.27f;          // face visível da borracha (eixo longo)
-        public const float HalfZ = 0.64f;          // face visível da borracha (eixo curto)
+        public const float HalfZ = 0.635f;         // face visível da borracha (eixo curto)
         public const float CushionThickness = 0.14f;
 
         // Espaço livre deixado nas tabelas para as bocas das caçapas
@@ -24,6 +24,8 @@ namespace TacoTorto.Game
         public static readonly Vector3 CueSpot = new Vector3(-0.65f, BallY, 0f);
         public static readonly Vector3 ColoredSpotA = new Vector3(0.55f, BallY, 0.22f);
         public static readonly Vector3 ColoredSpotB = new Vector3(0.55f, BallY, -0.22f);
+        public static readonly Vector3 ColoredSpotC = new Vector3(0.95f, BallY, 0f);
+        public static readonly Vector3[] ColoredSpots = { ColoredSpotA, ColoredSpotB, ColoredSpotC };
 
         public static readonly Vector3[] PocketPositions =
         {

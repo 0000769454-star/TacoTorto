@@ -528,39 +528,39 @@ namespace TacoTorto.EditorTools
 
         static void BuildSettingsScreen()
         {
-            settingsScr = MakeScreen("Tela_Config", new Vector2(90f, -270f), new Vector2(PanelW, 760f));
+            settingsScr = MakeScreen("Tela_Config", new Vector2(90f, -250f), new Vector2(PanelW, 810f));
             var t = settingsScr.transform;
             MakePanel(t);
             MakeTitle(t, "CONFIGURAÇÕES", -36f);
             var items = new List<RectTransform>();
 
-            items.Add(MakeRowLabel(t, "Volume geral", -180f));
-            var master = MakeSlider(t, "Sl_Geral", new Vector2(400f, -180f), 420f);
-            var masterVal = MakeValueLabel(t, -180f);
+            items.Add(MakeRowLabel(t, "Volume geral", -172f));
+            var master = MakeSlider(t, "Sl_Geral", new Vector2(400f, -172f), 420f);
+            var masterVal = MakeValueLabel(t, -172f);
 
-            items.Add(MakeRowLabel(t, "Música", -272f));
-            var music = MakeSlider(t, "Sl_Musica", new Vector2(400f, -272f), 420f);
-            var musicVal = MakeValueLabel(t, -272f);
+            items.Add(MakeRowLabel(t, "Música", -254f));
+            var music = MakeSlider(t, "Sl_Musica", new Vector2(400f, -254f), 420f);
+            var musicVal = MakeValueLabel(t, -254f);
 
-            items.Add(MakeRowLabel(t, "Efeitos sonoros", -364f));
-            var sfx = MakeSlider(t, "Sl_Efeitos", new Vector2(400f, -364f), 420f);
-            var sfxVal = MakeValueLabel(t, -364f);
+            items.Add(MakeRowLabel(t, "Efeitos sonoros", -336f));
+            var sfx = MakeSlider(t, "Sl_Efeitos", new Vector2(400f, -336f), 420f);
+            var sfxVal = MakeValueLabel(t, -336f);
 
-            items.Add(MakeRowLabel(t, "Qualidade gráfica", -456f));
+            items.Add(MakeRowLabel(t, "Qualidade gráfica", -418f));
             var q = Rect("Seletor_Qualidade", t);
-            Place(q, TL, new Vector2(0f, 0.5f), new Vector2(400f, -456f), new Vector2(530f, 64f));
+            Place(q, TL, new Vector2(0f, 0.5f), new Vector2(400f, -418f), new Vector2(530f, 64f));
             Button qPrev, qNext; TMP_Text qLabel;
             MakeSelectorBody(q, out qPrev, out qNext, out qLabel);
 
-            items.Add(MakeRowLabel(t, "Tela cheia", -548f));
-            var fs = MakeButton(t, "Btn_TelaCheia", "DESLIGADA", new Vector2(400f, -548f + 35f), new Vector2(530f, 70f),
-                "Alterna entre janela e tela cheia.", false, 30f);
+            items.Add(MakeRowLabel(t, "Tela cheia", -500f));
+            var fs = MakeButton(t, "Btn_TelaCheia", "DESLIGADA", new Vector2(400f, -500f + 33f), new Vector2(530f, 66f),
+                "Alterna entre janela e tela cheia.", false, 28f);
             var fsLabel = fs.GetComponentInChildren<TMP_Text>();
 
-            var back = MakeButton(t, "Btn_Voltar", "VOLTAR", new Vector2(70f, -650f), new Vector2(270f, 80f), "", true, 36f);
+            var back = MakeButton(t, "Btn_Voltar", "VOLTAR", new Vector2(70f, -695f), new Vector2(270f, 78f), "", true, 36f);
 
             // separadores finos entre as configurações (ficam atrás dos controles)
-            float[] rowY = { -180f, -272f, -364f, -456f, -548f };
+            float[] rowY = { -172f, -254f, -336f, -418f, -500f };
             for (int i = 0; i < 4; i++)
             {
                 var sep = Img("Sep_" + (i + 1), t, null, new Color(Gold.r, Gold.g, Gold.b, 0.16f));

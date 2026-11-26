@@ -21,7 +21,7 @@ namespace TacoTorto.Game
         public static PlayerController Instance { get; private set; }
 
         [SerializeField] StylizedHumanoid body;
-        [SerializeField] float eyeHeight = 1.68f;
+        [SerializeField] float eyeHeight = 1.66f;
         [SerializeField] float walkSpeed = 1.15f;
         [SerializeField] float creepSpeed = 0.5f;
         [SerializeField] float lookSensitivity = 0.11f;
@@ -36,7 +36,11 @@ namespace TacoTorto.Game
         public Vector3 LookForward => Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward;
 
         CharacterController cc;
-        float yaw, pitch, bobPhase, moveSpeed, vy;
+        float yaw, pitch, bobPhase, moveSpeed, vy, bodyYaw;
+        Vector3 fpPos; Quaternion fpRot = Quaternion.identity; bool fpInit;
+        float bumpSlowTimer;
+        float bumpCamShake;
+        Renderer[] bodyRends;
         Vector3 vel, lastPos;
         int lastStep, lastClip = -1;
         Coroutine seq;
@@ -51,8 +55,8 @@ namespace TacoTorto.Game
             cc = GetComponent<CharacterController>();
             cc.height = 1.8f; cc.radius = 0.25f; cc.center = new Vector3(0f, 0.9f, 0f);
             cc.stepOffset = 0.25f; cc.skinWidth = 0.03f;
-            yaw = transform.eulerAngles.y;
-            pitch = 12f;
+            yaw = transform.eulerAngles.y; bodyYaw = yaw;
+            pitch = 24f;
             lastPos = transform.position;
             if (stepSource == null)
             {
@@ -63,14 +67,36 @@ namespace TacoTorto.Game
 
         void Start()
         {
+            GameSettings.Load();
             tm = TurnManager.Instance; shots = ShotController.Instance; mm = MatchManager.Instance;
-            if (body != null) body.SetBodyVisible(false);
+            if (body != null) { body.SetBodyVisible(true); bodyRends = body.GetComponentsInChildren<Renderer>(true); }
+            SetBodyShown(false);
             if (tm != null)
             {
                 tm.TurnStarted += OnTurnStarted;
                 tm.ShotTaken += OnShotTaken;
             }
             SetHint();
+        }
+
+        /// <summary>Chamado ao esbarrar no Zé do Taco: para/desacelera brevemente e faz leve ajuste na câmera.</summary>
+        public void ApplyBumpReaction(Vector3 pushAwayDir, float slowSeconds = 0.65f)
+        {
+            bumpSlowTimer = Mathf.Max(bumpSlowTimer, slowSeconds);
+            bumpCamShake = 1f;
+            vel = Vector3.zero;
+            if (cc != null && cc.enabled && pushAwayDir.sqrMagnitude > 0.001f)
+            {
+                pushAwayDir.y = 0f;
+                cc.Move(pushAwayDir.normalized * 0.08f);
+            }
+        }
+
+        void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (State != PlayerState.Roam || UiOpen) return;
+            var ze = hit.collider.GetComponentInParent<ZeController>();
+            if (ze != null) ze.OnBumped(this);
         }
 
         void OnDestroy()
@@ -99,8 +125,7 @@ namespace TacoTorto.Game
             if (kb.qKey.wasPressedThisFrame && !Jukebox.IsOpen) ToggleAim();
             if (State == PlayerState.Roam)
             {
-                if (CameraDirector.Instance != null && CameraDirector.Instance.OrbitActive) vel = Vector3.zero; // câmera elevada: o jogador fica parado
-                else UpdateRoam(Time.deltaTime, kb, Mouse.current);
+                UpdateRoam(Time.deltaTime, kb, Mouse.current);
             }
         }
 
@@ -110,7 +135,13 @@ namespace TacoTorto.Game
             {
                 Vector2 d = ms.delta.ReadValue();
                 yaw += d.x * lookSensitivity;
-                pitch = Mathf.Clamp(pitch - d.y * lookSensitivity, -62f, 78f);
+                pitch = Mathf.Clamp(pitch - d.y * lookSensitivity, -48f, 58f);
+            }
+            if (bumpSlowTimer > 0f)
+            {
+                bumpSlowTimer = Mathf.Max(0f, bumpSlowTimer - dt);
+                vel = Vector3.MoveTowards(vel, Vector3.zero, 8f * dt);
+                return;
             }
             float ix = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
             float iz = (kb.wKey.isPressed || kb.upArrowKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed || kb.downArrowKey.isPressed ? 1f : 0f);
@@ -120,7 +151,9 @@ namespace TacoTorto.Game
             vel = Vector3.MoveTowards(vel, wish * speed, 5f * dt);
             vy = cc.isGrounded ? -1f : vy - 9.81f * dt;
             if (cc.enabled) cc.Move((vel + Vector3.up * vy) * dt);
-            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            // Primeira pessoa: o corpo acompanha a direção do olhar
+            bodyYaw = Mathf.MoveTowardsAngle(bodyYaw, yaw, 600f * dt);
+            transform.rotation = Quaternion.Euler(0f, bodyYaw, 0f);
         }
 
         void LateUpdate()
@@ -129,6 +162,9 @@ namespace TacoTorto.Game
             if (dt <= 0f) return;
 
             if (State == PlayerState.Aim) UpdateAimBody(dt);
+            bumpCamShake = Mathf.MoveTowards(bumpCamShake, 0f, dt * 2.5f);
+            // a câmera de primeira pessoa acompanha o jogador andando e também a caminhada até a mesa (a de mira é do CameraDirector)
+            if (State != PlayerState.Aim) UpdateFirstPersonCam(dt);
 
             Vector3 d = transform.position - lastPos; d.y = 0f;
             lastPos = transform.position;
@@ -170,15 +206,35 @@ namespace TacoTorto.Game
 
         void RoamPose(out Vector3 pos, out Quaternion rot, out float fov)
         {
-            float amp = Mathf.Clamp01(moveSpeed / walkSpeed);
-            float bobY = Mathf.Sin(bobPhase * 2f) * 0.034f * amp;
-            float bobX = Mathf.Sin(bobPhase) * 0.026f * amp;
-            float roll = Mathf.Sin(bobPhase) * 1.0f * amp;
-            float dip = Mathf.Cos(bobPhase * 2f) * 0.35f * amp;
-            Quaternion yawRot = Quaternion.Euler(0f, yaw, 0f);
-            pos = transform.position + Vector3.up * (eyeHeight + bobY) + yawRot * Vector3.right * bobX;
-            rot = Quaternion.Euler(pitch + dip, yaw, roll);
-            fov = 62f;
+            if (!fpInit) UpdateFirstPersonCam(0.02f);
+            pos = fpPos; rot = fpRot; fov = 64f;
+        }
+
+        /// <summary>
+        /// Câmera em primeira pessoa: na altura dos olhos, levemente à frente do rosto (nunca dentro da cabeça ou torso),
+        /// com balanço suave ao andar e verificação contra paredes.
+        /// </summary>
+        void UpdateFirstPersonCam(float dt)
+        {
+            Vector3 flatFwd = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            float bobY = Mathf.Sin(bobPhase * 2f) * 0.016f * Mathf.Clamp01(moveSpeed / walkSpeed);
+            float bobX = Mathf.Cos(bobPhase) * 0.008f * Mathf.Clamp01(moveSpeed / walkSpeed);
+            Vector3 headAnchor = transform.position + Vector3.up * (eyeHeight + bobY) + transform.right * bobX;
+            float fwdDist = CameraDirector.ClipDistance(headAnchor, flatFwd, 0.11f, 0.12f, transform);
+            Vector3 desired = headAnchor + flatFwd * Mathf.Min(0.09f, fwdDist);
+            if (!fpInit) { fpPos = desired; fpInit = true; }
+            else fpPos = Vector3.Lerp(fpPos, desired, 1f - Mathf.Exp(-24f * dt));
+
+            float shakeRoll = Mathf.Sin(Time.time * 28f) * 1.4f * bumpCamShake;
+            fpRot = Quaternion.Euler(pitch, yaw, shakeRoll);
+        }
+
+        /// <summary>O corpo só aparece na tela quando está inclinado sobre a mesa (mãos e taco); andando, só projeta sombra.</summary>
+        void SetBodyShown(bool shown)
+        {
+            if (bodyRends == null) return;
+            var mode = shown ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+            foreach (var r in bodyRends) if (r != null) r.shadowCastingMode = mode;
         }
 
         // ---------------- dicas ----------------
@@ -188,11 +244,11 @@ namespace TacoTorto.Game
             if (hud == null) return;
             bool mine = tm != null && tm.IsHumanTurn;
             if (State == PlayerState.Aim)
-                hud.SetHint("BOTÃO DIREITO  segurar para mirar    BOTÃO ESQUERDO  segurar para força, soltar para tacar    SHIFT  ajuste fino    Q  andar    ESC  pausa", true);
+                hud.SetHint("BOTÃO DIREITO  mirar    BOTÃO ESQUERDO  força e tacada    SETAS  efeito    SHIFT  ajuste fino    Q  andar    ESC  pausa", true);
             else if (State == PlayerState.Cutscene)
                 hud.SetHint("", false);
             else
-                hud.SetHint("WASD  andar    SHIFT  passinhos    MOUSE  olhar    C  câmera elevada    " + (mine ? "Q  mirar    " : "") + "E  jukebox (perto dela)    ESC  pausa", true);
+                hud.SetHint("WASD  andar    SHIFT  passinhos    MOUSE  olhar    " + (mine ? "Q  mirar    " : "") + "E  jukebox (perto dela)    ESC  pausa", true);
         }
 
         // ---------------- eventos de turno ----------------
@@ -238,7 +294,8 @@ namespace TacoTorto.Game
         {
             State = PlayerState.Roam;
             camOverride = false;
-            yaw = transform.eulerAngles.y; pitch = 15f;
+            SetBodyShown(false);
+            yaw = transform.eulerAngles.y; bodyYaw = yaw; pitch = 24f;
             vel = Vector3.zero;
             cc.enabled = true;
             SetHint();
@@ -262,6 +319,7 @@ namespace TacoTorto.Game
             camOverride = false;
             shots.SuspendAiming();
             cc.enabled = false; vel = Vector3.zero;
+            bodyYaw = transform.eulerAngles.y;
 
             Vector3 dir = shots.PrepareAim();
             Vector3 ball = mm.CueBall.Body.position;
@@ -282,9 +340,10 @@ namespace TacoTorto.Game
                     float dt = Time.deltaTime;
                     transform.position += to.normalized * Mathf.Min(speed * dt, to.magnitude);
                     float walkYaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
-                    yaw = Mathf.MoveTowardsAngle(yaw, walkYaw, 240f * dt);
-                    pitch = Mathf.MoveTowards(pitch, 20f, 45f * dt);
-                    transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                    yaw = Mathf.MoveTowardsAngle(yaw, walkYaw, 120f * dt);
+                    bodyYaw = Mathf.MoveTowardsAngle(bodyYaw, walkYaw, 360f * dt);
+                    pitch = Mathf.MoveTowards(pitch, 26f, 45f * dt);
+                    transform.rotation = Quaternion.Euler(0f, bodyYaw, 0f);
                     yield return null;
                 }
             }
@@ -292,13 +351,14 @@ namespace TacoTorto.Game
 
             // 2) gira de frente para a tacada
             float targetYaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-            float startYaw = yaw, t = 0f;
+            float startYaw = yaw, startBody = bodyYaw, t = 0f;
             while (t < 0.5f)
             {
                 t += Time.deltaTime;
                 yaw = Mathf.LerpAngle(startYaw, targetYaw, Smooth(t / 0.5f));
-                pitch = Mathf.MoveTowards(pitch, 28f, 40f * Time.deltaTime);
-                transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                bodyYaw = Mathf.LerpAngle(startBody, targetYaw, Smooth(t / 0.5f));
+                pitch = Mathf.MoveTowards(pitch, 26f, 40f * Time.deltaTime);
+                transform.rotation = Quaternion.Euler(0f, bodyYaw, 0f);
                 yield return null;
             }
 
@@ -306,6 +366,7 @@ namespace TacoTorto.Game
             RoamPose(out Vector3 headPos, out Quaternion headRot, out float headFov);
             camOverride = true; camPos = headPos; camRot = headRot; camFov = headFov;
             cue.Show();
+            SetBodyShown(true);
             body.freezeWalk = true;
             bool bridgeOn = false, gripOn = false;
             float dur = 1.6f; t = 0f;

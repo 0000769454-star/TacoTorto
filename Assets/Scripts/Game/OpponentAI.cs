@@ -89,19 +89,23 @@ namespace TacoTorto.Game
             {
                 if (target == null || !target.IsOnTable) continue;
                 Vector3 tp = target.Body.position;
-                foreach (var pk in TableLayout.PocketPositions)
+                foreach (var pk in TableGeometry.Pockets)
                 {
-                    Vector3 pocket = new Vector3(pk.x, tp.y, pk.z);
+                    // alvo real: ponto da BOCA da caçapa com maior folga em relação às pontas das borrachas (não o centro visual)
+                    Vector2 tgt; float clr;
+                    if (!TableGeometry.PocketTarget(new Vector2(tp.x, tp.z), pk, out tgt, out clr)) continue;
+                    Vector3 pocket = new Vector3(tgt.x, tp.y, tgt.y);
                     Vector3 n = pocket - tp; n.y = 0f;
                     float tpDist = n.magnitude; n /= tpDist;
                     Vector3 ghost = tp - n * (2f * r);
+                    if (Mathf.Abs(ghost.x) > TableLayout.HalfX - r || Mathf.Abs(ghost.z) > TableLayout.HalfZ - r) continue; // a branca não chega lá
                     Vector3 aim = ghost - cue; aim.y = 0f;
                     float cueDist = aim.magnitude; aim /= cueDist;
                     float cut = Vector3.Dot(aim, n);
                     if (cut < 0.3f) continue;
                     if (!Clear(cue, ghost, target, r)) continue;
                     if (!Clear(tp, pocket, target, r * 0.9f, true)) continue;
-                    float score = cut * 2f - (cueDist + tpDist) * 0.35f;
+                    float score = cut * 2f - (cueDist + tpDist) * 0.35f + Mathf.Min(clr, 0.06f) * 6f;
                     options.Add(new Option { dir = aim, total = cueDist + tpDist, score = score });
                 }
             }

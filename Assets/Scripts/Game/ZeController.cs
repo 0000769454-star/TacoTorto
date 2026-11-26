@@ -19,6 +19,14 @@ namespace TacoTorto.Game
         [SerializeField] float walkSpeed = 1.45f;
 
         public bool Busy { get; private set; }
+        /// <summary>Parado e livre (sem pensar, sem esbarrão, sem postura de tacada): as reações de corpo podem usar os braços.</summary>
+        public bool Free { get { return !Busy && !bumping && pose == Pose.Idle; } }
+        /// <summary>Interrompe a animação de impaciência em andamento (usada pelas reações de expressão).</summary>
+        public void CancelIdleBeat()
+        {
+            if (idleBeat != null) { StopCoroutine(idleBeat); idleBeat = null; }
+            if (body != null) { body.tapRight = 0f; body.ReleaseHand(0); body.ReleaseHand(1); }
+        }
 
         enum Pose { Idle, Inspect, Stance }
         Pose pose = Pose.Idle;
@@ -38,6 +46,8 @@ namespace TacoTorto.Game
         Vector3 curBall;
         float curBridge = 0.3f, curGrip = 0.3f;
         bool chin; // mão direita no queixo
+        float lastBumpTime = -10f;
+        bool bumping;
 
         void Awake()
         {
@@ -71,7 +81,7 @@ namespace TacoTorto.Game
         void Update()
         {
             breath += Time.deltaTime;
-            if (pose != Pose.Idle || Busy) return;
+            if (pose != Pose.Idle || Busy || bumping) return;
 
             // olhar: alterna entre mesa, jogador e o resto do salão
             gazeTimer -= Time.deltaTime;
@@ -142,10 +152,10 @@ namespace TacoTorto.Game
                 while (t < 3.2f)
                 {
                     t += Time.deltaTime;
-                    Vector3 lp = transform.TransformPoint(new Vector3(0.12f, 1.2f, 0.2f));
-                    Vector3 rp = transform.TransformPoint(new Vector3(-0.12f, 1.24f, 0.23f));
-                    body.SetHand(0, lp, Vector3.up, 0.8f, 0.2f, -transform.right * 0.2f - Vector3.up * 0.6f);
-                    body.SetHand(1, rp, Vector3.up, 0.8f, 0.2f, transform.right * 0.2f - Vector3.up * 0.6f);
+                    Vector3 lp = transform.TransformPoint(new Vector3(0.08f, 1.18f, 0.25f));
+                    Vector3 rp = transform.TransformPoint(new Vector3(-0.08f, 1.22f, 0.27f));
+                    body.SetHand(0, lp, transform.forward, 0.72f, 0.25f, -transform.right * 0.45f - Vector3.up * 0.6f);
+                    body.SetHand(1, rp, transform.forward, 0.72f, 0.25f, transform.right * 0.45f - Vector3.up * 0.6f);
                     body.headRoll = 9f;
                     body.tapRight = stage >= 2 ? Mathf.Max(0f, Mathf.Sin(t * 12f)) * 14f : 0f;
                     yield return null;
@@ -170,6 +180,85 @@ namespace TacoTorto.Game
                 body.bend = 0f; body.ReleaseHand(0);
             }
             idleBeat = null;
+        }
+
+        // ------------------------------------------------------------------ esbarrão
+        /// <summary>Chamado quando o jogador esbarra no Zé: ele recua, se irrita e solta a fala (com cooldown).</summary>
+        public void OnBumped(PlayerController player)
+        {
+            if (Busy || bumping || body == null) return;
+            if (Time.time - lastBumpTime < 5.5f) return;
+            lastBumpTime = Time.time;
+
+            if (idleBeat != null) { StopCoroutine(idleBeat); idleBeat = null; }
+            body.tapRight = 0f; body.ReleaseHand(0); body.ReleaseHand(1); chin = false;
+
+            if (player != null)
+            {
+                Vector3 away = player.transform.position - transform.position; away.y = 0f;
+                player.ApplyBumpReaction(away, 0.7f);
+            }
+            StartCoroutine(BumpReactionRoutine(player));
+        }
+
+        IEnumerator BumpReactionRoutine(PlayerController player)
+        {
+            bumping = true;
+            var expr = GetComponent<CharacterExpressionController>();
+            if (expr != null) expr.SetMood(ExpressionMood.Angry, 2.8f);
+            if (GameHud.Instance != null)
+                GameHud.Instance.ShowDialogue("ZÉ DO TACO", "Ei, seu merda! Você não tá me vendo aqui?", 2.6f);
+            GameAudioController.PlayZeBump(transform.position);
+
+            Vector3 fromPlayer = transform.position - (player != null ? player.transform.position : Vector3.zero);
+            fromPlayer.y = 0f;
+            Vector3 stepBackDir = fromPlayer.sqrMagnitude > 0.001f ? fromPlayer.normalized : -transform.forward;
+            // garante que não recue para dentro da mesa
+            Vector3 startPos = transform.position;
+            Vector3 backTarget = startPos + stepBackDir * 0.20f;
+            if (Mathf.Abs(backTarget.x) < 1.65f && Mathf.Abs(backTarget.z) < 0.98f)
+                backTarget = startPos;
+
+            float startYaw = yaw;
+            Vector3 toPlayer = -stepBackDir;
+            float wantYaw = Mathf.Atan2(toPlayer.x, toPlayer.z) * Mathf.Rad2Deg;
+
+            float t = 0f;
+            const float total = 2.6f;
+            while (t < total)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / total);
+                if (u < 0.22f)
+                {
+                    float k = Mathf.SmoothStep(0f, 1f, u / 0.22f);
+                    transform.position = Vector3.Lerp(startPos, backTarget, k);
+                }
+                yaw = Mathf.LerpAngle(startYaw, wantYaw, 1f - Mathf.Exp(-9f * Time.deltaTime));
+                transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                if (player != null) { gazePoint = player.EyePosition; hasGaze = true; }
+                body.bend = Mathf.Sin(Mathf.Min(1f, u * 1.4f) * Mathf.PI) * -6f; // peito erguido de indignação
+                body.headRoll = Mathf.Sin(t * 7f) * 5f;
+
+                // gesto irritado com a mão direita e esquerda na cintura
+                if (u > 0.1f && u < 0.88f)
+                {
+                    Vector3 hipL = transform.TransformPoint(new Vector3(-0.22f, 1.02f, 0.04f));
+                    Vector3 gestureR = transform.TransformPoint(new Vector3(0.24f + Mathf.Sin(t * 9f) * 0.05f, 1.32f, 0.36f));
+                    body.SetHand(0, hipL, -transform.right, 0.7f, 0.3f, -transform.right * 0.9f - transform.forward * 0.3f);
+                    body.SetHand(1, gestureR, transform.right * 0.5f + Vector3.up * 0.8f, 0.35f, 0.4f, transform.right * 0.7f - Vector3.up * 0.3f);
+                }
+                else
+                {
+                    body.ReleaseHand(0); body.ReleaseHand(1);
+                }
+                yield return null;
+            }
+
+            body.bend = 0f; body.headRoll = 0f;
+            body.ReleaseHand(0); body.ReleaseHand(1);
+            bumping = false;
+            gazeTimer = 1.0f;
         }
 
         // ------------------------------------------------------------------ vez do Zé

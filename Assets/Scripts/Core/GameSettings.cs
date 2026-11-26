@@ -22,6 +22,8 @@ namespace TacoTorto.Core
         public static float Sfx { get; private set; } = 0.9f;
         public static int Quality { get; private set; }
         public static bool Fullscreen { get; private set; }
+        /// <summary>O jogo é exclusivamente em primeira pessoa: a terceira pessoa foi removida.</summary>
+        public static bool FirstPerson => true;
 
         /// <summary>Disparado sempre que algum valor muda.</summary>
         public static event Action Changed;

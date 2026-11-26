@@ -8,7 +8,7 @@ namespace TacoTorto.Game
     public enum TurnPhase { Waiting, ShotRunning, Resolving, RoundOver, MatchOver }
 
     /// <summary>
-    /// Regras do Bolinho (branca + 2 coloridas) e controle de turnos.
+    /// Regras do Bolinho (bolão + 3 bolas de jogo) e controle de turnos.
     /// - Encaçapar uma colorida em jogada limpa mantém a vez.
     /// - Falta = branca encaçapada ou branca que não tocou em nenhuma bola. A vez passa,
     ///   coloridas encaçapadas na falta voltam à mesa e a branca é reposicionada.
@@ -151,7 +151,11 @@ namespace TacoTorto.Game
 
             if (foul != null)
             {
-                foreach (var b in pocketedThisShot) Respot(b, b == mm.ColoredBalls[0] ? TableLayout.ColoredSpotA : TableLayout.ColoredSpotB);
+                foreach (var b in pocketedThisShot)
+                {
+                    int si = 0; for (int k = 0; k < mm.ColoredBalls.Count; k++) if (mm.ColoredBalls[k] == b) si = k;
+                    Respot(b, TableLayout.ColoredSpots[Mathf.Clamp(si, 0, TableLayout.ColoredSpots.Length - 1)]);
+                }
                 if (cuePocketed || mm.CueBall.State != BallState.OnTable) Respot(mm.CueBall, TableLayout.CueSpot);
                 FoulCommitted?.Invoke(shooter, foul);
                 BeginTurn(1 - shooter);

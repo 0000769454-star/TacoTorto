@@ -32,7 +32,9 @@ namespace TacoTorto.Game
         CanvasGroup bannerGroup, subtitleGroup, powerGroup, hintGroup;
         RectTransform powerFill;
         Image powerFillImage;
-        GameObject pausePanel, overPanel;
+        CanvasGroup spinGroup;
+        RectTransform spinDot;
+                GameObject pausePanel, overPanel;
         TMP_Text overTitle, overSub;
         Coroutine bannerRoutine, subtitleRoutine;
         TurnManager tm;
@@ -93,6 +95,12 @@ void OnTurnStarted(int p)
             }
             if (hintGroup != null)
                 hintGroup.alpha = Mathf.MoveTowards(hintGroup.alpha, ((tm != null && tm.IsHumanTurn) || hintForced) ? 0.8f : 0f, Time.unscaledDeltaTime * 3f);
+            if (shots != null && spinGroup != null)
+            {
+                bool showSpin = tm != null && tm.IsHumanTurn && shots.Aiming;
+                spinGroup.alpha = Mathf.MoveTowards(spinGroup.alpha, showSpin ? 1f : 0f, Time.unscaledDeltaTime * 5f);
+                if (spinDot != null) spinDot.anchoredPosition = shots.SpinOffset * 38f;
+            }
         }
 
         // ---------------- API pública ----------------
@@ -237,10 +245,24 @@ void OnTurnStarted(int p)
             subtitle.color = Cream;
 
             pausePanel = BuildOverlay(root, "Pausa", "PAUSA", out var pt, out var ps);
-            AddButton(pausePanel.transform.Find("Painel"), "CONTINUAR", new Vector2(0, -10), TogglePause);
-            AddButton(pausePanel.transform.Find("Painel"), "REINICIAR PARTIDA", new Vector2(0, -90), Rematch);
-            AddButton(pausePanel.transform.Find("Painel"), "VOLTAR AO MENU", new Vector2(0, -170), ToMenu);
+            var pauseBody = pausePanel.transform.Find("Painel");
+            ((RectTransform)pauseBody).sizeDelta = new Vector2(620, 440);
+            AddButton(pauseBody, "CONTINUAR", new Vector2(0, 20), TogglePause);
+            AddButton(pauseBody, "REINICIAR PARTIDA", new Vector2(0, -56), Rematch);
+            AddButton(pauseBody, "VOLTAR AO MENU", new Vector2(0, -132), ToMenu);
             pausePanel.SetActive(false);
+
+            // indicador de ponto de impacto (efeito) na bola branca durante a mira
+            var sp = Rect("Efeito", root, new Vector2(1, 0), new Vector2(-46, 150), new Vector2(116, 116));
+            spinGroup = sp.gameObject.AddComponent<CanvasGroup>(); spinGroup.alpha = 0f; spinGroup.blocksRaycasts = false;
+            var spBg = sp.gameObject.AddComponent<Image>(); spBg.color = new Color(0.95f, 0.93f, 0.88f, 0.92f);
+            var spRing = Rect("Borda", sp, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(104, 104));
+            spRing.gameObject.AddComponent<Image>().color = new Color(0.15f, 0.1f, 0.08f, 0.25f);
+            var spDot = Rect("Ponto", sp, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18, 18));
+            spDot.gameObject.AddComponent<Image>().color = new Color(0.92f, 0.12f, 0.12f, 1f);
+            spinDot = spDot;
+            var spLbl = Text("EfeitoLbl", sp, "EFEITO", 16, TextAlignmentOptions.Center, true, new Vector2(0, 26), new Vector2(116, 22), false, true);
+            spLbl.color = Cream;
 
             overPanel = BuildOverlay(root, "FimDeJogo", "FIM", out overTitle, out overSub);
             AddButton(overPanel.transform.Find("Painel"), "REVANCHE", new Vector2(0, -50), Rematch);
@@ -262,15 +284,16 @@ void OnTurnStarted(int p)
             return rt.gameObject;
         }
 
-        void AddButton(Transform parent, string label, Vector2 pos, UnityEngine.Events.UnityAction onClick)
+        TMP_Text AddButton(Transform parent, string label, Vector2 pos, UnityEngine.Events.UnityAction onClick)
         {
             var rt = Rect("Botao_" + label, (RectTransform)parent, new Vector2(0.5f, 0.5f), pos, new Vector2(440, 62));
             var img = rt.gameObject.AddComponent<Image>(); img.color = new Color(0.32f, 0.18f, 0.08f, 1f);
             var btn = rt.gameObject.AddComponent<Button>(); btn.targetGraphic = img;
             var cb = btn.colors; cb.highlightedColor = new Color(1f, 0.85f, 0.6f); cb.pressedColor = new Color(0.8f, 0.6f, 0.3f); btn.colors = cb;
             btn.onClick.AddListener(onClick);
-            var tx = Text("Rotulo", rt, 30, TextAlignmentOptions.Center, true, Vector2.zero, new Vector2(440, 62), false, true);
+            var tx = Text("Rotulo", rt, label, 28, TextAlignmentOptions.Center, true, Vector2.zero, new Vector2(440, 62), false, true);
             tx.text = label; tx.color = Cream; tx.raycastTarget = false;
+            return tx;
         }
 
         RectTransform Rect(string name, RectTransform parent, Vector2 anchor, Vector2 pos, Vector2 size)
@@ -283,6 +306,15 @@ void OnTurnStarted(int p)
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
             return rt;
+        }
+
+        // Sobrecarga com o conteúdo do texto já definido (usada por AddButton e pelo rótulo EFEITO).
+        TMP_Text Text(string name, RectTransform parent, string content, float size, TextAlignmentOptions align, bool display, Vector2 pos, Vector2 box,
+            bool rightAnchor = false, bool centered = false)
+        {
+            var tx = Text(name, parent, size, align, display, pos, box, rightAnchor, centered);
+            tx.text = content;
+            return tx;
         }
 
         TMP_Text Text(string name, RectTransform parent, float size, TextAlignmentOptions align, bool display, Vector2 pos, Vector2 box,

@@ -20,12 +20,75 @@ namespace TacoTorto.EditorTools
             Directory.CreateDirectory("Assets/Audio/SFX");
             Directory.CreateDirectory("Assets/Audio/Music");
             for (int i = 0; i < 4; i++) Save("Assets/Audio/SFX/sfx_step_" + i + ".wav", Step(i), 0.9f);
+            Save("Assets/Audio/SFX/sfx_cue_hit.wav", CueHit(), 0.92f);
+            Save("Assets/Audio/SFX/sfx_cushion_hit.wav", CushionHit(), 0.85f);
+            Save("Assets/Audio/SFX/sfx_pocket_drop.wav", PocketDrop(), 0.88f);
+            Save("Assets/Audio/SFX/sfx_ze_bump.wav", ZeBump(), 0.88f);
             Save("Assets/Audio/Music/music_bossa_bar.wav", Bossa(), 0.8f);
             Save("Assets/Audio/Music/music_blues_madrugada.wav", Blues(), 0.8f);
             Save("Assets/Audio/Music/music_samba_boteco.wav", Samba(), 0.8f);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             return "Áudio do jogo gerado.";
+        }
+
+        static float[] CueHit()
+        {
+            var b = Buf(0.14f);
+            float lp = 0f;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float snap = Mathf.Sin(2f * Mathf.PI * 1150f * t) * Mathf.Exp(-t * 140f);
+                float wood = Mathf.Sin(2f * Mathf.PI * 320f * t * (1f + 0.3f * Mathf.Exp(-t * 70f))) * Mathf.Exp(-t * 55f);
+                lp += (Noise() - lp) * 0.4f;
+                b[i] = (snap * 0.7f + wood * 0.6f + lp * Mathf.Exp(-t * 110f) * 0.4f);
+            }
+            return b;
+        }
+
+        static float[] CushionHit()
+        {
+            var b = Buf(0.16f);
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float thud = Mathf.Sin(2f * Mathf.PI * 115f * t * (1f + 0.5f * Mathf.Exp(-t * 45f))) * Mathf.Exp(-t * 36f);
+                float rubber = Mathf.Sin(2f * Mathf.PI * 240f * t) * Mathf.Exp(-t * 50f) * 0.35f;
+                b[i] = thud + rubber;
+            }
+            return b;
+        }
+
+        static float[] PocketDrop()
+        {
+            var b = Buf(0.45f);
+            float lp = 0f;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float drop1 = Mathf.Sin(2f * Mathf.PI * 190f * t) * Mathf.Exp(-t * 28f);
+                float drop2 = t > 0.08f ? Mathf.Sin(2f * Mathf.PI * 145f * (t - 0.08f)) * Mathf.Exp(-(t - 0.08f) * 20f) * 0.8f : 0f;
+                lp += (Noise() - lp) * 0.18f;
+                float rattle = t > 0.05f ? lp * Mathf.Exp(-(t - 0.05f) * 10f) * 0.45f : 0f;
+                b[i] = drop1 + drop2 + rattle;
+            }
+            return b;
+        }
+
+        static float[] ZeBump()
+        {
+            var b = Buf(0.28f);
+            float lp = 0f;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float thump = Mathf.Sin(2f * Mathf.PI * 82f * t) * Mathf.Exp(-t * 20f);
+                float grunt = Mathf.Sin(2f * Mathf.PI * (140f - 35f * t) * t) * Mathf.Exp(-t * 11f) * 0.5f;
+                lp += (Noise() - lp) * 0.2f;
+                b[i] = thump * 0.8f + grunt + lp * Mathf.Exp(-t * 18f) * 0.3f;
+            }
+            return b;
         }
 
         static void Save(string path, float[] data, float target)

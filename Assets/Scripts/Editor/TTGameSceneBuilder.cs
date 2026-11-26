@@ -36,36 +36,7 @@ public static class TTGameSceneBuilder
         var fisica = new GameObject("Fisica");
         fisica.transform.SetParent(mesa.transform, false);
 
-        var felt = NewChild(fisica.transform, "Superficie_Feltro", new Vector3(0f, TableLayout.FeltY - 0.01f, 0f));
-        var fbc = felt.AddComponent<BoxCollider>();
-        fbc.size = new Vector3(TableLayout.HalfX * 2f + 0.1f, 0.02f, TableLayout.HalfZ * 2f + 0.1f);
-        fbc.sharedMaterial = feltMat;
-        felt.AddComponent<TableSurface>().kind = TableSurfaceKind.Felt;
-
-        float hx = TableLayout.HalfX, hz = TableLayout.HalfZ;
-        float a = TableLayout.SideHalfGap, b = hx - TableLayout.CornerGap;
-        float cy = TableLayout.BallY - 0.02f; // centro vertical das tabelas
-
-        foreach (int s in new[] { 1, -1 })
-        {
-            // tabelas longas (norte/sul), duas por lado, com vão na caçapa do meio
-            foreach (int side in new[] { 1, -1 })
-            {
-                string nm = "Tabela_" + (s > 0 ? "N" : "S") + (side > 0 ? "_Leste" : "_Oeste");
-                Segment(fisica.transform, nm,
-                    new Vector3(side * (a + b) * 0.5f, cy, s * (hz + TableLayout.CushionThickness * 0.5f)),
-                    new Vector3(b - a, CushionH, TableLayout.CushionThickness), cushionMat);
-                Tip(fisica.transform, new Vector3(side * a, TableLayout.BallY, s * (hz + TipRadius)), cushionMat);
-                Tip(fisica.transform, new Vector3(side * b, TableLayout.BallY, s * (hz + TipRadius)), cushionMat);
-            }
-            // tabelas curtas (leste/oeste)
-            float zEnd = hz - TableLayout.CornerGapZ;
-            Segment(fisica.transform, "Tabela_" + (s > 0 ? "L" : "O"),
-                new Vector3(s * (hx + TableLayout.CushionThickness * 0.5f), cy, 0f),
-                new Vector3(TableLayout.CushionThickness, CushionH, zEnd * 2f), cushionMat);
-            Tip(fisica.transform, new Vector3(s * (hx + TipRadius), TableLayout.BallY, zEnd), cushionMat);
-            Tip(fisica.transform, new Vector3(s * (hx + TipRadius), TableLayout.BallY, -zEnd), cushionMat);
-        }
+        TTTableCollision.Build(fisica.transform, feltMat, cushionMat);
         log.AppendLine("Colliders de feltro e tabelas criados.");
 
         // ---------- Caçapas ----------
@@ -79,15 +50,16 @@ public static class TTGameSceneBuilder
             g.AddComponent<SphereCollider>();
             var pc = g.AddComponent<PocketController>();
             pc.isSide = side;
-            pc.captureRadius = side ? 0.08f : 0.09f;
+            pc.captureRadius = side ? 0.07f : 0.075f;
         }
         log.AppendLine("6 caçapas criadas.");
 
-        // ---------- Bolas do Bolinho: branca + duas coloridas ----------
+        // ---------- Bolas do Bolinho: branca + três coloridas ----------
         var keep = new Dictionary<string, KeyValuePair<BallKind, int>>
         {
             { "Bola_Branca", new KeyValuePair<BallKind, int>(BallKind.Cue, 0) },
             { "Bola_1", new KeyValuePair<BallKind, int>(BallKind.Colored, 1) },
+            { "Bola_2", new KeyValuePair<BallKind, int>(BallKind.Colored, 2) },
             { "Bola_3", new KeyValuePair<BallKind, int>(BallKind.Colored, 3) },
         };
         for (int i = bolas.transform.childCount - 1; i >= 0; i--)
