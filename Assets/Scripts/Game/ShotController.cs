@@ -14,6 +14,8 @@ namespace TacoTorto.Game
     ///   - SEGURAR o botão esquerdo: a força sobe de forma contínua (de minPower a 1). Ao soltar, a tacada é executada.
     /// A IA usa ExecuteShot / Fire. Nada disso responde durante cutscenes, no turno do adversário,
     /// com bolas em movimento ou com a interface da jukebox aberta.
+    ///
+    /// A linha de projeção vem de ShotPrediction (mesma física das bolas) e é desenhada por AimGuide.
     /// </summary>
     [DefaultExecutionOrder(40)]
     public class ShotController : MonoBehaviour
@@ -29,6 +31,19 @@ namespace TacoTorto.Game
         [SerializeField, Range(0.02f, 0.3f)] float minPower = 0.06f;
         [SerializeField] float maxPull = 0.28f;
 
+        [Header("Linha de projeção")]
+        [Tooltip("Comprimento máximo (m) do trajeto previsto da bola branca (somando as reflexões). A mesa tem 2,54 m.")]
+        [SerializeField, Range(0.3f, 3f)] float previewLength = 1.6f;
+        [Tooltip("Quantas reflexões em bordas a linha mostra.")]
+        [SerializeField, Range(0, 3)] int previewBounces = 2;
+        [Tooltip("Força usada na previsão enquanto o botão esquerdo não está pressionado (ao carregar, vale a força real).")]
+        [SerializeField, Range(0.1f, 1f)] float previewPower = 0.55f;
+        [Tooltip("Comprimento máximo (m) do traço da bola alvo após o choque.")]
+        [SerializeField, Range(0.05f, 0.8f)] float objectPathLength = 0.40f;
+        [Tooltip("Comprimento máximo (m) do traço da bola branca após o choque.")]
+        [SerializeField, Range(0.05f, 0.6f)] float deflectPathLength = 0.28f;
+        [SerializeField, Range(0.006f, 0.04f)] float lineThickness = 0.016f;
+
         public bool Aiming { get; private set; }
         public bool Charging { get; private set; }
         /// <summary>true enquanto o botão direito está sendo segurado (modo de mira ativo).</summary>
@@ -40,9 +55,13 @@ namespace TacoTorto.Game
         public Vector3 AimDirection => new Vector3(Mathf.Cos(aimAngle), 0f, Mathf.Sin(aimAngle));
         public CueStick Cue => cueStick;
         public bool Shooting => shooting;
+        /// <summary>Última previsão calculada (para testes e depuração).</summary>
+        public ShotPath LastPrediction => path;
+        public AimGuide Guide => guide;
 
         float aimAngle;
-        LineRenderer line, targetLine, ghostRing, pocketRing;
+        AimGuide guide;
+        readonly ShotPath path = new ShotPath();
         MatchManager mm;
         bool shooting;
         bool hasAngle;
@@ -52,10 +71,7 @@ namespace TacoTorto.Game
         {
             Instance = this;
             if (cueStick == null) cueStick = GetComponent<CueStick>();
-            line = MakeLine("MiraLinha", 0.026f, 2, false);
-            targetLine = MakeLine("MiraAlvo", 0.020f, 2, false);
-            ghostRing = MakeLine("MiraBolaFantasma", 0.014f, 28, true);
-            pocketRing = MakeLine("MiraCacapa", 0.016f, 40, true);
+            guide = new AimGuide(transform, aimMaterial);
             SetLinesVisible(false);
         }
 
@@ -81,33 +97,7 @@ namespace TacoTorto.Game
             if (!turnStarted && tm != null && tm.Phase == TurnPhase.Waiting) OnTurnStarted(tm.CurrentPlayer);
         }
 
-        /// <summary>
-        /// Linha de mira em coordenadas de MUNDO, deitada sobre o feltro: o objeto gira 90° e o alinhamento é 'TransformZ',
-        /// então a fita fica paralela à mesa e segue a perspectiva da câmera (nada de linha de UI em coordenadas de tela).
-        /// </summary>
-        LineRenderer MakeLine(string n, float width, int points, bool loop)
-        {
-            var go = new GameObject(n);
-            go.transform.SetParent(transform, false);
-            go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            var lr = go.AddComponent<LineRenderer>();
-            lr.positionCount = points;
-            lr.startWidth = lr.endWidth = width;
-            lr.useWorldSpace = true;
-            lr.loop = loop;
-            lr.alignment = LineAlignment.TransformZ;
-            lr.textureMode = LineTextureMode.Stretch;
-            lr.numCapVertices = 4;
-            lr.numCornerVertices = 4;
-            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            lr.receiveShadows = false;
-            lr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
-            lr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
-            if (aimMaterial != null) lr.sharedMaterial = aimMaterial;
-            return lr;
-        }
-
-        void SetLinesVisible(bool v) { line.enabled = v; targetLine.enabled = v; ghostRing.enabled = v; pocketRing.enabled = v; }
+        void SetLinesVisible(bool v) { if (guide != null) guide.SetVisible(v); }
 
         void OnTurnStarted(int player)
         {
@@ -242,7 +232,7 @@ namespace TacoTorto.Game
         void LateUpdate()
         {
             if (Aiming && !shooting && cueStick != null && mm != null && mm.CueBall.IsOnTable)
-                cueStick.Pose(mm.CueBall.Body.position, AimDirection, 0.03f + Power01 * maxPull);
+                cueStick.Pose(mm.CueBall.Body.position, AimDirection, 0.03f + Power01 * maxPull, SpinOffset);
         }
 
         /// <summary>Executa a tacada com animação do taco (humano ou IA).</summary>
@@ -260,7 +250,7 @@ namespace TacoTorto.Game
                 if (!mm.Shoot(dir, power01, usedSpin)) Debug.LogWarning("[ShotController] Tacada recusada.");
                 Power01 = 0f;
                 SpinOffset = Vector2.zero;
-            }));
+            }, usedSpin));
         }
 
         /// <summary>Versão da IA: o taco se posiciona e atira sem input.</summary>
@@ -273,84 +263,22 @@ namespace TacoTorto.Game
             cueStick.Pose(mm.CueBall.Body.position, dir, 0.03f + power01 * maxPull);
         }
 
-        const float LineY = TableLayout.FeltY + 0.004f;
+        /// <summary>Força usada na previsão: a real enquanto carrega, a de referência enquanto só mira.</summary>
+        float PreviewPower { get { return Charging ? Mathf.Clamp(Power01, minPower, 1f) : previewPower; } }
 
-        static Vector3 OnFelt(Vector3 p) { return new Vector3(p.x, LineY, p.z); }
-
-        /// <summary>Primeiro obstáculo (borda ou bola) ao andar com uma bola de raio r de 'origin' na direção 'dir'.</summary>
-        float CastBall(Vector3 origin, Vector3 dir, float r, float maxDist, Rigidbody ignoreA, Rigidbody ignoreB, out BallController hitBall)
+        /// <summary>Calcula a previsão para uma direção/força quaisquer (não desenha). Usa os mesmos limites da linha da mira.</summary>
+        public ShotPath Predict(Vector3 origin, Vector3 dir, float power01, ShotPath into = null)
         {
-            hitBall = null; float nearest = float.MaxValue;
-            var hits = Physics.SphereCastAll(origin, r * 0.95f, dir, maxDist, ~0, QueryTriggerInteraction.Ignore);
-            foreach (var h in hits)
-            {
-                var rb = h.collider.attachedRigidbody;
-                if (rb != null && (rb == ignoreA || rb == ignoreB)) continue;
-                var surf = h.collider.GetComponent<TableSurface>();
-                if (surf != null && surf.kind == TableSurfaceKind.Felt) continue;
-                var ball = h.collider.GetComponentInParent<BallController>();
-                if (ball == null && surf == null) continue;
-                if (h.distance <= 0f) continue;
-                if (h.distance < nearest) { nearest = h.distance; hitBall = ball; }
-            }
-            return nearest < float.MaxValue ? nearest : maxDist;
-        }
-
-        static void Circle(LineRenderer lr, Vector3 center, float radius)
-        {
-            int n = lr.positionCount;
-            for (int i = 0; i < n; i++)
-            {
-                float a = i * Mathf.PI * 2f / n;
-                lr.SetPosition(i, OnFelt(center + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * radius));
-            }
+            var res = into ?? new ShotPath();
+            ShotPrediction.Predict(mm != null ? mm : MatchManager.Instance, origin, dir, power01, previewLength, previewBounces, objectPathLength, deflectPathLength, res);
+            return res;
         }
 
         void Refresh()
         {
             if (mm == null || !mm.CueBall.IsOnTable) { SetLinesVisible(false); return; }
-            Vector3 origin = mm.CueBall.Body.position;
-            Vector3 dir = AimDirection;
-            float r = TableLayout.BallRadius;
-
-            BallController hitBall;
-            float dist = CastBall(origin, dir, r, 3.5f, mm.CueBall.Body, null, out hitBall);
-            Vector3 end = origin + dir * dist;
-
-            line.SetPosition(0, OnFelt(origin + dir * (r + 0.004f)));
-            line.SetPosition(1, OnFelt(end));
-            line.enabled = true;
-
-            if (hitBall != null)
-            {
-                // bola fantasma (onde a branca fica no instante do choque) e a direção que a bola alvo vai tomar
-                Circle(ghostRing, end, r); ghostRing.enabled = true;
-                Vector3 hp = hitBall.Body.position;
-                Vector3 n = hp - end; n.y = 0f; n.Normalize();
-                BallController second;
-                float tl = CastBall(hp, n, r, 2.5f, hitBall.Body, mm.CueBall.Body, out second);
-                PocketInfo pk;
-                bool goesIn = TableGeometry.WillEnterPocket(new Vector2(hp.x, hp.z), new Vector2(n.x, n.z), out pk);
-                Vector3 tEnd = hp + n * tl;
-                if (goesIn)
-                {
-                    Vector3 pc = new Vector3(pk.center.x, hp.y, pk.center.y);
-                    tEnd = hp + n * Mathf.Min(tl + 0.2f, Vector3.Distance(hp, pc));
-                    Circle(pocketRing, pc, pk.capture); pocketRing.enabled = true;
-                }
-                else pocketRing.enabled = false;
-                targetLine.SetPosition(0, OnFelt(hp + n * (r + 0.004f)));
-                targetLine.SetPosition(1, OnFelt(tEnd));
-                targetLine.enabled = true;
-            }
-            else
-            {
-                targetLine.enabled = false; ghostRing.enabled = false;
-                PocketInfo pk;
-                if (TableGeometry.WillEnterPocket(new Vector2(origin.x, origin.z), new Vector2(dir.x, dir.z), out pk))
-                { Circle(pocketRing, new Vector3(pk.center.x, origin.y, pk.center.y), pk.capture); pocketRing.enabled = true; }
-                else pocketRing.enabled = false;
-            }
+            ShotPrediction.Predict(mm, mm.CueBall.Body.position, AimDirection, PreviewPower, previewLength, previewBounces, objectPathLength, deflectPathLength, path);
+            guide.Draw(path, lineThickness);
         }
     }
 }

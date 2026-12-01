@@ -59,6 +59,7 @@ namespace TacoTorto.Game
             public float curl = 0.56f, thumb = 0.22f;
             public float blend;
             public Vector3 solvedHand;
+            public Vector3 fwd; public bool hasFwd; public FingerPose fingers;
         }
         readonly Arm[] arms = { new Arm(), new Arm() };
 
@@ -95,6 +96,20 @@ namespace TacoTorto.Game
 
         public void ReleaseHand(int side) { arms[side].active = false; }
         public Vector3 HandPosition(int side) { return arms[side].solvedHand; }
+
+        /// <summary>Orientação própria da mão (direção punho → dedos), independente da direção do antebraço. Vale enquanto a mão está ativa.</summary>
+        public void SetHandForward(int side, Vector3 forward)
+        {
+            var a = arms[side];
+            if (forward.sqrMagnitude < 1e-6f) { a.hasFwd = false; return; }
+            a.fwd = forward.normalized; a.hasFwd = true;
+        }
+
+        /// <summary>Pose detalhada dos dedos (null = usa só a flexão simples de SetHand).</summary>
+        public void SetFingerPose(int side, FingerPose pose) { arms[side].fingers = pose; }
+        public FingerPose GetFingerPose(int side) { return arms[side].fingers; }
+        /// <summary>0..1: quanto a pose detalhada dos dedos vale agora (acompanha a mistura do braço).</summary>
+        public float GetFingerPoseWeight(int side) { return Mathf.SmoothStep(0f, 1f, arms[side].blend); }
 
         public Vector3 ShoulderPos(int side)
         {
@@ -305,6 +320,7 @@ void SeatedLeg(float side, Vector3 hip, out Vector3 knee, out Vector3 ankle)
             var a = arms[side];
             float sgn = side == 0 ? -1f : 1f;
             a.blend = Mathf.MoveTowards(a.blend, a.active ? 1f : 0f, dt * 4.5f);
+            if (!a.active && a.blend <= 0.0001f) { a.hasFwd = false; a.fingers = null; }
 
             Vector3 S = ShoulderPos(side);
             float armLen = upperLen + foreLen;
@@ -343,10 +359,12 @@ void SeatedLeg(float side, Vector3 hip, out Vector3 knee, out Vector3 ankle)
             // costas da mão apontam naturalmente para FORA do corpo (e levemente para frente) em repouso
             Vector3 restUp = (transform.right * sgn * 0.94f + transform.forward * 0.22f).normalized;
             Vector3 up = a.active ? Vector3.Slerp(restUp, a.handUp, Mathf.SmoothStep(0f, 1f, a.blend)) : restUp;
-            up = Vector3.ProjectOnPlane(up, fdir);
+            Vector3 hf = fdir;
+            if (a.hasFwd) hf = Vector3.Slerp(fdir, a.fwd, Mathf.SmoothStep(0f, 1f, a.blend));
+            up = Vector3.ProjectOnPlane(up, hf);
             if (up.sqrMagnitude < 0.0001f) up = Vector3.up;
             hand.position = H;
-            hand.rotation = Quaternion.LookRotation(fdir, up.normalized);
+            hand.rotation = Quaternion.LookRotation(hf, up.normalized);
 
             float curl = GetHandCurl(side);
             if (fingers != null)

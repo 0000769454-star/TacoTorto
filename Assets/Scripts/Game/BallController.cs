@@ -40,6 +40,21 @@ namespace TacoTorto.Game
         public Vector3 SpawnPosition { get; set; }
         public bool IsMoving { get; private set; }
         public bool IsOnTable => State == BallState.OnTable;
+        /// <summary>Parâmetros reais de desaceleração (usados pela previsão da linha de mira).</summary>
+        public float LinearDamping => linearDamping;
+        public float RollingDeceleration => rollingDeceleration;
+        public float StopSpeed => stopSpeed;
+        /// <summary>Raio real da bola no mundo (collider esférico x escala).</summary>
+        public float WorldRadius
+        {
+            get
+            {
+                var sc = GetComponent<SphereCollider>();
+                if (sc == null) return TableLayout.BallRadius;
+                var s = transform.lossyScale;
+                return sc.radius * Mathf.Max(s.x, Mathf.Max(s.y, s.z));
+            }
+        }
 
         Collider col;
         static int nextSerial;

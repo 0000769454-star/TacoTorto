@@ -9,7 +9,7 @@ namespace TacoTorto.Game
     public static class TableLayout
     {
         public const float FeltY = 0.80f;          // topo do feltro
-        public const float BallRadius = 0.03f;
+        public const float BallRadius = 0.0285f;   // raio real: esfera de 0,5 x escala 0,057
         public const float BallY = FeltY + BallRadius;
 
         public const float HalfX = 1.27f;          // face visível da borracha (eixo longo)
@@ -46,7 +46,8 @@ namespace TacoTorto.Game
         public static Vector3 ClampInside(Vector3 p)
         {
             float mx = HalfX - BallRadius, mz = HalfZ - BallRadius;
-            return new Vector3(Mathf.Clamp(p.x, -mx, mx), BallY, Mathf.Clamp(p.z, -mz, mz));
+            var q = PocketCapture.KeepOnFelt(new Vector2(Mathf.Clamp(p.x, -mx, mx), Mathf.Clamp(p.z, -mz, mz)), BallRadius * 1.2f);
+            return new Vector3(q.x, BallY, q.y);
         }
     }
 }

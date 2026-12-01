@@ -33,7 +33,7 @@ namespace TacoTorto.Game
             public Quaternion footBindRel = Quaternion.identity;
         }
 
-        class Finger { public Transform t; public Quaternion rest; public Vector3 axis; public float w; }
+        class Finger { public Transform t; public Quaternion rest; public Vector3 axis; public float w; public int grp, joint; public Vector3 spreadAxis, liftAxis, abdAxis; }
 
         Transform root, hips, neck, head;
         AimBone headAim, neckAim;
@@ -154,6 +154,7 @@ namespace TacoTorto.Game
                 }
                 var arm = new Limb();
                 Vector3 backHand = BackOfHand(ah, mid, idx, lit, s);
+                Vector3 littleSide = Vector3.ProjectOnPlane(lit.position - idx.position, backHand).normalized;
                 arm.upper = Mk(au, al, back); arm.lower = Mk(al, ah, back); arm.hand = Mk(ah, mid, backHand);
                 arm.l1 = Vector3.Distance(au.position, al.position); arm.l2 = Vector3.Distance(al.position, ah.position);
                 arms[s] = arm;
@@ -182,7 +183,9 @@ namespace TacoTorto.Game
                         if (axis.sqrMagnitude < 1e-6f) continue;
                         // garante que rotação positiva dobra em direção à palma (-backHand)
                         if (Vector3.Dot(Quaternion.AngleAxis(25f, axis) * fd, backHand) > 0f) axis = -axis;
-                        fingers[s].Add(new Finger { t = bt, rest = bt.localRotation, axis = bt.InverseTransformDirection(axis), w = weights[j] });
+                        Vector3 spW = backHand;
+                        if (Vector3.Dot(Quaternion.AngleAxis(25f, spW) * fd, littleSide) < Vector3.Dot(fd, littleSide)) spW = -spW;
+                        fingers[s].Add(new Finger { t = bt, rest = bt.localRotation, axis = bt.InverseTransformDirection(axis), w = weights[j], grp = fi + 1, joint = j, spreadAxis = bt.InverseTransformDirection(spW) });
                     }
                 }
 
@@ -201,7 +204,13 @@ namespace TacoTorto.Game
                     Vector3 axis = Vector3.Cross(fd, toPalm).normalized;
                     if (axis.sqrMagnitude < 1e-6f) continue;
                     if (Vector3.Dot(Quaternion.AngleAxis(25f, axis) * fd, toPalm) < 0f) axis = -axis;
-                    fingers[s].Add(new Finger { t = bt, rest = bt.localRotation, axis = bt.InverseTransformDirection(axis), w = thumbW[j] });
+                    Vector3 liftW = Vector3.Cross(fd, backHand).normalized;
+                    if (liftW.sqrMagnitude < 1e-6f) liftW = Vector3.Cross(fd, Vector3.up).normalized;
+                    if (Vector3.Dot(Quaternion.AngleAxis(25f, liftW) * fd, backHand) < Vector3.Dot(fd, backHand)) liftW = -liftW;
+                    Vector3 awayDir = Vector3.ProjectOnPlane(bt.position - idx.position, backHand).normalized;
+                    Vector3 abdW = backHand;
+                    if (Vector3.Dot(Quaternion.AngleAxis(25f, abdW) * fd, awayDir) < Vector3.Dot(fd, awayDir)) abdW = -abdW;
+                    fingers[s].Add(new Finger { t = bt, rest = bt.localRotation, axis = bt.InverseTransformDirection(axis), w = thumbW[j], grp = 0, joint = j, liftAxis = bt.InverseTransformDirection(liftW), abdAxis = bt.InverseTransformDirection(abdW) });
                 }
             }
 
@@ -328,14 +337,30 @@ static void Aim(AimBone b, Vector3 dir, Vector3 up)
                 t.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(r, u, dir), dir) * t.rotation;
         }
 
-        void Curl(int s)
+void Curl(int s)
         {
-            float curl = Mathf.Clamp(driver.GetHandCurl(s), -0.1f, 1.25f);
             var list = fingers[s];
+            var fp = driver.GetFingerPose(s);
+            float w = fp != null ? driver.GetFingerPoseWeight(s) : 0f;
+            float baseCurl = Mathf.Clamp(driver.GetHandCurl(s), -0.1f, 1.25f);
+            bool custom = fp != null && w > 0.001f;
             for (int i = 0; i < list.Count; i++)
             {
                 var f = list[i];
-                f.t.localRotation = f.rest * Quaternion.AngleAxis(f.w * curl * fingerCurlScale, f.axis);
+                float c = baseCurl;
+                Quaternion q = f.rest;
+                if (custom)
+                {
+                    c = Mathf.Lerp(baseCurl, fp.curl[f.grp], w);
+                    if (f.grp == 0)
+                    {
+                        if (f.joint == 0)
+                            q = q * Quaternion.AngleAxis(fp.thumbAbduct * w, f.abdAxis) * Quaternion.AngleAxis(fp.thumbLift * w, f.liftAxis);
+                    }
+                    else if (f.joint == 0)
+                        q = q * Quaternion.AngleAxis(fp.spread[f.grp] * w, f.spreadAxis);
+                }
+                f.t.localRotation = q * Quaternion.AngleAxis(f.w * c * fingerCurlScale, f.axis);
             }
         }
     }

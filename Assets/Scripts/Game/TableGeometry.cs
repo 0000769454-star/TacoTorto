@@ -136,6 +136,17 @@ namespace TacoTorto.Game
             return list.ToArray();
         }
 
+        /// <summary>Contorno do feltro jogável (octógono com os cantos cortados na linha das bocas), anti-horário visto de cima. Colisor e visual usam o mesmo.</summary>
+        public static Vector2[] FloorPolygon()
+        {
+            Vector2 a = K1, b = K2;
+            return new[]
+            {
+                new Vector2(a.x, -a.y), new Vector2(b.x, -b.y), new Vector2(b.x, b.y), new Vector2(a.x, a.y),
+                new Vector2(-a.x, a.y), new Vector2(-b.x, b.y), new Vector2(-b.x, -b.y), new Vector2(-a.x, -a.y)
+            };
+        }
+
         // ---------------- utilidades 2D ----------------
         public static float PointSegDist(Vector2 p, Vector2 a, Vector2 b)
         {
