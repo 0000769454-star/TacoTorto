@@ -1,0 +1,80 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Rancho
+{
+    /// <summary>
+    /// Camera de jogo: segue a mira atras da bola branca (Aim) ou mostra a mesa
+    /// de cima (Overview). A tecla C alterna manualmente a camera elevada.
+    /// </summary>
+    public class GameCameraRig : MonoBehaviour
+    {
+        public enum Mode { Aim, Overview }
+
+        public Mode mode = Mode.Aim;
+        public CueController cue;
+        public Transform felt;
+
+        [Header("Camera de mira")]
+        public float aimBack = 0.95f;
+        public float aimHeight = 0.5f;
+        public float aimLookAhead = 0.8f;
+
+        [Header("Camera elevada")]
+        public float overviewHeight = 2.1f;
+        public float overviewBack = 0.6f;
+
+        [Header("Suavizacao")]
+        public float smooth = 5f;
+
+        bool manualOverview;
+
+        public void SetMode(Mode m)
+        {
+            mode = m;
+        }
+
+        void Update()
+        {
+            var kb = Keyboard.current;
+            if (kb != null && kb.cKey.wasPressedThisFrame) manualOverview = !manualOverview;
+        }
+
+        public void Snap()
+        {
+            ComputeTarget(out Vector3 pos, out Quaternion rot);
+            transform.SetPositionAndRotation(pos, rot);
+        }
+
+        void LateUpdate()
+        {
+            ComputeTarget(out Vector3 pos, out Quaternion rot);
+            float k = 1f - Mathf.Exp(-smooth * Time.deltaTime);
+            transform.position = Vector3.Lerp(transform.position, pos, k);
+            transform.rotation = Quaternion.Slerp(transform.rotation, rot, k);
+        }
+
+        void ComputeTarget(out Vector3 pos, out Quaternion rot)
+        {
+            bool overview = mode == Mode.Overview || manualOverview || cue == null || cue.Target == null;
+            Vector3 look;
+
+            if (!overview)
+            {
+                Vector3 d = cue.Dir;
+                Vector3 bp = cue.Target.Position;
+                pos = bp - d * aimBack + Vector3.up * aimHeight;
+                look = bp + d * aimLookAhead;
+            }
+            else
+            {
+                Vector3 c = felt != null ? felt.position : Vector3.zero;
+                pos = c + new Vector3(0f, overviewHeight, -overviewBack);
+                look = c;
+            }
+
+            Vector3 fwd = look - pos;
+            rot = fwd.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(fwd, Vector3.up) : Quaternion.identity;
+        }
+    }
+}
