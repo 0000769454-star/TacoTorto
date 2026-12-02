@@ -47,10 +47,25 @@ namespace TacoTorto.UI
         Vector2 homePos;
         float currentScale = 1f, currentRot, currentGlow, currentShift;
         Color currentFrame, currentLabel;
+        // Variação por botão + inclinação 3D (eixos X/Y) com retorno lento
+        float varScale = 1f, varTilt = 1f, varShift = 1f, tiltXSign = 1f;
+        float currentRotX, currentRotY;
+
+        static float Hash01(int n)
+        {
+            unchecked
+            {
+                uint x = (uint)n * 747796405u + 2891336453u;
+                x = ((x >> (int)((x >> 28) + 4u)) ^ x) * 277803737u;
+                x = (x >> 22) ^ x;
+                return (x & 0xFFFFFF) / (float)0x1000000;
+            }
+        }
+
 
         public Button Button => button != null ? button : (button = GetComponent<Button>());
 
-        void Awake()
+void Awake()
         {
             button = GetComponent<Button>();
             if (visual == null) visual = (RectTransform)transform;
@@ -58,6 +73,14 @@ namespace TacoTorto.UI
             currentFrame = frameNormal;
             currentLabel = labelNormal;
             button.onClick.AddListener(OnClicked);
+
+            int h = Mathf.Abs(name.GetHashCode());
+            varScale = 0.85f + 0.3f * Hash01(h + 1);
+            varTilt = 0.75f + 0.5f * Hash01(h + 2);
+            varShift = 0.8f + 0.4f * Hash01(h + 3);
+            tiltXSign = Hash01(h + 4) < 0.5f ? -1f : 1f;
+
+            if (visual.GetComponent<LetterBreathing>() == null) visual.gameObject.AddComponent<LetterBreathing>();
             ApplyImmediate();
         }
 
@@ -69,10 +92,11 @@ namespace TacoTorto.UI
             punch = 1f;
         }
 
-        void ApplyImmediate()
+void ApplyImmediate()
         {
             if (visual == null) return;
             currentScale = 1f; currentRot = 0f; currentGlow = 0f; currentShift = 0f; punch = 0f;
+            currentRotX = 0f; currentRotY = 0f;
             visual.localScale = Vector3.one;
             visual.localRotation = Quaternion.identity;
             if (frame) frame.color = frameNormal;
@@ -80,29 +104,35 @@ namespace TacoTorto.UI
             if (glow) { var c = glow.color; c.a = 0f; glow.color = c; }
         }
 
-        void Update()
+void Update()
         {
             if (visual == null) return;
             bool interactable = button.interactable;
             bool active = (hovering || pressing) && interactable;
 
-            float targetScale = !interactable ? 1f : pressing ? pressScale : hovering ? hoverScale : 1f;
-            float targetRot = active && !pressing ? tiltDegrees * tiltSign : 0f;
+            float scaleBoost = (hoverScale - 1f) * varScale;
+            float targetScale = !interactable ? 1f : pressing ? pressScale : hovering ? 1f + scaleBoost : 1f;
+            float targetRot = active && !pressing ? tiltDegrees * varTilt * tiltSign : 0f;
+            float targetRotX = active && !pressing ? 2.4f * varTilt * tiltXSign : 0f;
+            float targetRotY = active && !pressing ? -3.2f * varTilt * tiltSign : 0f;
             float targetGlow = active ? (pressing ? 1f : 0.75f) : 0f;
-            float targetShift = active ? hoverShift : 0f;
+            float targetShift = active ? hoverShift * varShift : 0f;
 
             float dt = Time.unscaledDeltaTime;
-            float k = 1f - Mathf.Exp(-16f * dt);
+            // Entrada rápida e responsiva; retorno lento e suave.
+            float k = 1f - Mathf.Exp(-(active ? 13f : 4.5f) * dt);
             punch = Mathf.MoveTowards(punch, 0f, dt * 3.2f);
             float punchScale = Mathf.Sin(punch * Mathf.PI) * 0.06f;
 
             currentScale = Mathf.Lerp(currentScale, targetScale, k);
             currentRot = Mathf.Lerp(currentRot, targetRot, k);
+            currentRotX = Mathf.Lerp(currentRotX, targetRotX, k);
+            currentRotY = Mathf.Lerp(currentRotY, targetRotY, k);
             currentGlow = Mathf.Lerp(currentGlow, targetGlow, k);
             currentShift = Mathf.Lerp(currentShift, targetShift, k);
 
             visual.localScale = Vector3.one * (currentScale + punchScale);
-            visual.localRotation = Quaternion.Euler(0f, 0f, currentRot);
+            visual.localRotation = Quaternion.Euler(currentRotX, currentRotY, currentRot);
             visual.anchoredPosition = homePos + new Vector2(currentShift, 0f);
 
             Color fTarget = active ? frameHover : frameNormal;

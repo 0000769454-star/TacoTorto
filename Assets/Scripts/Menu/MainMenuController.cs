@@ -30,11 +30,21 @@ namespace TacoTorto.Menu
         [SerializeField] Button settingsButton;
         [SerializeField] Button[] backButtons;
 
+        [Header("Telas extras (Quem somos / História)")]
+        [SerializeField] UIScreen aboutScreen;
+        [SerializeField] UIScreen historyScreen;
+        [SerializeField] Button aboutButton;
+        [SerializeField] Button historyButton;
+
+
         void Awake()
         {
             playButton.onClick.AddListener(() => screens.Open(playScreen));
             modesButton.onClick.AddListener(() => screens.Open(modesScreen));
             settingsButton.onClick.AddListener(() => { screens.Open(settingsScreen); });
+            if (aboutButton != null && aboutScreen != null) aboutButton.onClick.AddListener(() => screens.Open(aboutScreen));
+            if (historyButton != null && historyScreen != null) historyButton.onClick.AddListener(() => screens.Open(historyScreen));
+
             foreach (var b in backButtons) b.onClick.AddListener(screens.Back);
             screens.ScreenChanged += OnScreenChanged;
         }

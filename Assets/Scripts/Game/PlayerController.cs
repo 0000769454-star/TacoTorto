@@ -41,6 +41,7 @@ namespace TacoTorto.Game
         float bumpSlowTimer;
         float bumpCamShake;
         Renderer[] bodyRends;
+        Renderer handsRend;   // mãos realistas: só aparecem durante a preparação/execução da tacada
         Vector3 vel, lastPos;
         int lastStep, lastClip = -1;
         Coroutine seq;
@@ -69,7 +70,7 @@ namespace TacoTorto.Game
         {
             GameSettings.Load();
             tm = TurnManager.Instance; shots = ShotController.Instance; mm = MatchManager.Instance;
-            if (body != null) { body.SetBodyVisible(true); bodyRends = body.GetComponentsInChildren<Renderer>(true); }
+            if (body != null) { body.SetBodyVisible(true); bodyRends = body.GetComponentsInChildren<Renderer>(true); var hr = body.transform.Find("Modelo_Realista/Maos_Realistas"); if (hr != null) handsRend = hr.GetComponent<Renderer>(); }
             SetBodyShown(false);
             if (tm != null)
             {
@@ -235,6 +236,7 @@ namespace TacoTorto.Game
             if (bodyRends == null) return;
             var mode = shown ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
             foreach (var r in bodyRends) if (r != null) r.shadowCastingMode = mode;
+            if (handsRend != null) { handsRend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; handsRend.enabled = shown; }
         }
 
         // ---------------- dicas ----------------

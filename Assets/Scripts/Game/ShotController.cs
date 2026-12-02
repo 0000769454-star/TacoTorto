@@ -32,9 +32,9 @@ namespace TacoTorto.Game
         [SerializeField] float maxPull = 0.28f;
 
         [Header("Linha de projeção")]
-        [Tooltip("Comprimento máximo (m) do trajeto previsto da bola branca (somando as reflexões). A mesa tem 2,54 m.")]
+        [Tooltip("Comprimento máximo (m) da linha de mira da bola branca. Curto de propósito: a mesa tem 2,54 m.")]
         [SerializeField, Range(0.3f, 3f)] float previewLength = 1.6f;
-        [Tooltip("Quantas reflexões em bordas a linha mostra.")]
+        [Tooltip("Quantas reflexões em bordas a linha mostra (0 = a linha termina no contato com a borda).")]
         [SerializeField, Range(0, 3)] int previewBounces = 2;
         [Tooltip("Força usada na previsão enquanto o botão esquerdo não está pressionado (ao carregar, vale a força real).")]
         [SerializeField, Range(0.1f, 1f)] float previewPower = 0.55f;
