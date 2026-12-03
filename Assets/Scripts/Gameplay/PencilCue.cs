@@ -29,8 +29,8 @@ namespace TacoTorto.Gameplay
         const float Gap = 0.04f;
         float pull;
 
-        public static float PowerToSpeed(float p) => 0.6f + 4.8f * Mathf.Pow(Mathf.Clamp01(p), 1.25f);
-        public static float SpeedToPower(float s) => Mathf.Clamp01(Mathf.Pow(Mathf.Max(0f, s - 0.6f) / 4.8f, 1f / 1.25f));
+        public static float PowerToSpeed(float p) => 0.7f + 6.3f * Mathf.Pow(Mathf.Clamp01(p), 1.25f);
+        public static float SpeedToPower(float s) => Mathf.Clamp01(Mathf.Pow(Mathf.Max(0f, s - 0.7f) / 6.3f, 1f / 1.25f));
 
         static Vector3 Flat(Vector3 v)
         {
@@ -178,7 +178,7 @@ Transform body, ferrule, eraser;
         }
 
         // ---------- projeção da trajetória ----------
-        const float AimRange = 3f;
+        const float AimRange = 4f;
         const float Restitution = 0.755f;       // coeficiente medido entre bolinhas
         const float TargetLen = 0.7f, CueLen = 0.45f, BounceLen = 0.55f;
         LineRenderer projTarget, projCue, projBounce;

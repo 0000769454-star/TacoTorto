@@ -9,10 +9,10 @@ namespace TacoTorto.Gameplay
     public class PaperBall : MonoBehaviour
     {
         public const float Radius = 0.055f;
-        public const float MaxSpeed = 6.5f;
-        public const float Mass = 0.17f;          // massa de bola de sinuca: pesada e sólida
-        public const float Drag = 0.3f;           // amortecimento linear/angular (iguais: a rolagem continua acoplada)
-        public const float RollDecel = 0.4f;      // resistência de rolamento do quadro, em m/s² (força constante, sem overshoot)
+        public const float MaxSpeed = 8f;
+        public const float Mass = 0.08f;          // bolinha de papel: leve e ágil
+        public const float Drag = 0.2f;           // amortecimento linear/angular (iguais: a rolagem continua acoplada)
+        public const float RollDecel = 0.25f;      // resistência de rolamento do quadro, em m/s² (força constante, sem overshoot)
         const float StopSpeed = 0.03f, StopSpin = 0.8f;
 
         /// <summary>Distância até parar partindo da velocidade v: v' = -(Drag*v + RollDecel). Usada pela IA para calibrar a força.</summary>
@@ -56,7 +56,7 @@ void Awake()
             Body.angularDamping = Drag;
             Body.interpolation = RigidbodyInterpolation.Interpolate;
             Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            Body.maxAngularVelocity = 150f;   // rolando a 6,5 m/s a bolinha gira ~118 rad/s
+            Body.maxAngularVelocity = 180f;   // rolando a 6,5 m/s a bolinha gira ~118 rad/s
             Body.maxDepenetrationVelocity = 3f;
             Body.solverIterations = 12;
             Body.solverVelocityIterations = 4;

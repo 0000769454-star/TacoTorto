@@ -50,7 +50,7 @@ namespace TacoTorto.Gameplay
         bool pottedThisShot, scratchThisShot;
         readonly List<PaperBall> lostBalls = new List<PaperBall>();
         Coroutine waitRoutine, nextRoutine;
-        Vector3 posOne = new Vector3(-1.9f, 0f, -1.6f), posTwo = new Vector3(1.9f, 0f, 1.6f);
+        Vector3 posOne = new Vector3(-1.6f, 0f, -1.7f), posTwo = new Vector3(1.6f, 0f, 1.7f);
         float lastQuote;
 
         static readonly string[] IdleLines =
@@ -298,7 +298,7 @@ void OnCaptured(PaperBall ball, ShoePocket pocket)
             ActorOf(current).SetCueStance(false);
 
             foreach (var b in lostBalls)
-                if (b != board.cueBall) b.Respawn(board.FindFreeSpot(board.BallPos(0.45f, 0f)));
+                if (b != board.cueBall) b.Respawn(board.FindFreeSpot(board.BallPos(0.72f, 0f)));
             lostBalls.Clear();
             if (board.cueBall.Pocketed) board.cueBall.Respawn(board.FindFreeSpot(board.FootSpot));
 

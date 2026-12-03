@@ -15,8 +15,8 @@ namespace TacoTorto.Gameplay
 
         public static BoardTable Instance { get; private set; }
 
-        public float halfX = 1.1f;
-        public float halfZ = 0.55f;
+        public float halfX = 1.76f;
+        public float halfZ = 0.88f;
         public float surfaceY = 0.92f;
         public float frameWidth = 0.16f;
 
@@ -30,14 +30,14 @@ namespace TacoTorto.Gameplay
 
         static readonly Vector2[] Rack =
         {
-            new Vector2(0.30f, 0f), new Vector2(0.405f, 0.0585f), new Vector2(0.405f, -0.0585f)
+            new Vector2(0.48f, 0f), new Vector2(0.585f, 0.0585f), new Vector2(0.585f, -0.0585f)
         };
 
         void Awake() { Instance = this; }
         void OnDestroy() { if (Instance == this) Instance = null; }
 
         public Vector3 BallPos(float x, float z) => new Vector3(x, surfaceY + PaperBall.Radius + 0.002f, z);
-        public Vector3 FootSpot => BallPos(-0.55f, 0f);
+        public Vector3 FootSpot => BallPos(-0.88f, 0f);
         public Vector3 Center => new Vector3(0f, surfaceY, 0f);
 
         public IEnumerable<PaperBall> ActiveBalls()
