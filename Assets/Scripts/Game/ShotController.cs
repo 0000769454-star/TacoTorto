@@ -42,7 +42,9 @@ namespace TacoTorto.Game
         [SerializeField, Range(0.05f, 0.8f)] float objectPathLength = 0.40f;
         [Tooltip("Comprimento máximo (m) do traço da bola branca após o choque.")]
         [SerializeField, Range(0.05f, 0.6f)] float deflectPathLength = 0.28f;
-        [SerializeField, Range(0.006f, 0.04f)] float lineThickness = 0.016f;
+        [SerializeField, Range(0.006f, 0.06f)] float lineThickness = 0.032f;
+        [Tooltip("Duração (s) do fade out da linha quando a tacada do jogador termina.")]
+        [SerializeField, Range(0.1f, 3f)] float lineFadeSeconds = 0.8f;
 
         public bool Aiming { get; private set; }
         public bool Charging { get; private set; }
@@ -84,7 +86,7 @@ namespace TacoTorto.Game
             if (tm != null)
             {
                 tm.TurnStarted += OnTurnStarted;
-                tm.MatchWon += _ => { Aiming = false; Charging = false; AimHeld = false; SetLinesVisible(false); cueStick.Hide(); };
+                tm.MatchWon += _ => { Aiming = false; Charging = false; AimHeld = false; FadeLines(); cueStick.Hide(); };
             }
             StartCoroutine(LateInit());
         }
@@ -98,6 +100,7 @@ namespace TacoTorto.Game
         }
 
         void SetLinesVisible(bool v) { if (guide != null) guide.SetVisible(v); }
+        void FadeLines() { if (guide != null) guide.FadeOut(lineFadeSeconds); }
 
         void OnTurnStarted(int player)
         {
@@ -172,6 +175,7 @@ namespace TacoTorto.Game
 
         void Update()
         {
+            if (guide != null) guide.Tick(Time.unscaledDeltaTime);
             if (!CanPlayerAct)
             {
                 // perdeu a permissão no meio do carregamento (pausa, jukebox...): cancela sem atirar
@@ -240,13 +244,14 @@ namespace TacoTorto.Game
         {
             if (shooting || mm == null) return;
             shooting = true; Charging = false; Aiming = false; AimHeld = false;
-            SetLinesVisible(false);
+            // a linha continua cheia durante a animação do taco e só começa a sumir no instante do contato (callback abaixo)
             dir.y = 0f; dir.Normalize();
             float pull = 0.03f + power01 * maxPull;
             Vector3 ballPos = mm.CueBall.Body.position;
             Vector2 usedSpin = SpinOffset;
             StartCoroutine(cueStick.Strike(ballPos, dir, pull, 0.04f, () =>
             {
+                FadeLines(); // taco encostou na bola branca: a linha começa a sumir já
                 if (!mm.Shoot(dir, power01, usedSpin)) Debug.LogWarning("[ShotController] Tacada recusada.");
                 Power01 = 0f;
                 SpinOffset = Vector2.zero;

@@ -21,7 +21,13 @@ namespace TacoTorto.Game
         readonly GradientColorKey[] colorKeys = { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) };
         readonly GradientAlphaKey[] alphaKeys = new GradientAlphaKey[3];
 
+        static readonly int FadeId = Shader.PropertyToID("_Fade");
+        readonly MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+        float fadeT = -1f, fadeDur = 0.5f;
+        bool fadeApplied;
+
         public bool Visible { get; private set; }
+        public bool Fading { get { return fadeT >= 0f; } }
         public LineRenderer Main { get { return main; } }
 
         public AimGuide(Transform parent, Material mat)
@@ -65,16 +71,47 @@ namespace TacoTorto.Game
 
         public void SetVisible(bool v)
         {
-            Visible = v;
+            Visible = v; fadeT = -1f; if (fadeApplied) ApplyFade(1f);
             main.enabled = v; objLine.enabled = v; defLine.enabled = v;
             ghostRing.enabled = v; pocketRing.enabled = v; objPocketRing.enabled = v;
+        }
+
+        /// <summary>Faz a linha sumir suavemente (fade out) em 'duration' segundos; depois desliga.</summary>
+        public void FadeOut(float duration)
+        {
+            if (!Visible || fadeT >= 0f) return;
+            fadeDur = Mathf.Max(0.05f, duration); fadeT = 0f;
+        }
+
+        /// <summary>Chamar todo frame (ShotController.Update) para animar o fade.</summary>
+        public void Tick(float dt)
+        {
+            if (fadeT < 0f) return;
+            fadeT += dt;
+            float k = Mathf.Clamp01(fadeT / fadeDur);
+            ApplyFade(1f - k); // linear: some de forma contínua e perceptível
+            if (k >= 1f) SetVisible(false);
+        }
+
+        void ApplyFade(float f)
+        {
+            fadeApplied = f < 0.999f;
+            Apply(main, f); Apply(objLine, f); Apply(defLine, f);
+            Apply(ghostRing, f); Apply(pocketRing, f); Apply(objPocketRing, f);
+        }
+
+        void Apply(LineRenderer lr, float f)
+        {
+            lr.GetPropertyBlock(mpb);
+            mpb.SetFloat(FadeId, f);
+            lr.SetPropertyBlock(mpb);
         }
 
         // ------------------------------------------------------------------ desenho
 
         public void Draw(ShotPath p, float width)
         {
-            Visible = true;
+            Visible = true; fadeT = -1f; if (fadeApplied) ApplyFade(1f);
             float y = TableLayout.FeltY + LineLift;
 
             // trajeto da bola branca: cheio até o choque; some suavemente quando termina por alcance

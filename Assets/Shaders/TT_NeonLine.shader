@@ -6,6 +6,7 @@ Shader "TacoTorto/NeonLine"
         _Intensity ("Intensidade", Float) = 1.8
         _Core ("Largura do núcleo", Range(0.02, 1)) = 0.22
         _Halo ("Brilho do halo", Range(0, 1)) = 0.6
+        _Fade ("Fade", Range(0, 1)) = 1
     }
     SubShader
     {
@@ -27,6 +28,7 @@ Shader "TacoTorto/NeonLine"
                 float _Intensity;
                 float _Core;
                 float _Halo;
+                float _Fade;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
@@ -48,8 +50,8 @@ Shader "TacoTorto/NeonLine"
                 float halo = pow(saturate(1.0 - e), 2.2) * _Halo;
                 float a = saturate(core + halo);
                 float3 rgb = _Color.rgb * _Intensity * (0.55 + 0.9 * core);
-                rgb = lerp(rgb, rgb + float3(0.35, 0.12, 0.12), core * 0.5); // miolo levemente mais claro
-                return half4(rgb * i.color.rgb, a * i.color.a * _Color.a);
+                rgb = lerp(rgb, rgb + float3(0.25, 0.0, 0.0), core); // miolo mais intenso, sempre vermelho (sem estourar para branco)
+                return half4(rgb * i.color.rgb, a * i.color.a * _Color.a * _Fade);
             }
             ENDHLSL
         }

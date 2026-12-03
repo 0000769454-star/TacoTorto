@@ -36209,7 +36209,8 @@ MonoBehaviour:
   previewPower: 0.55
   objectPathLength: 0.4
   deflectPathLength: 0.28
-  lineThickness: 0.016
+  lineThickness: 0.034
+  lineFadeSeconds: 0.8
 --- !u!114 &2031598756
 MonoBehaviour:
   m_ObjectHideFlags: 0

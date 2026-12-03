@@ -97,6 +97,7 @@ namespace TacoTorto.Game
                     }
                 }
 
+                if (dir != null && dir.Mode == CameraMode.Top) shouldHide = true; // visão de cima: lustres fora do caminho
                 float targetAlpha = shouldHide ? 0f : 1f;
                 g.alpha = Mathf.MoveTowards(g.alpha, targetAlpha, fadeSpeed * Time.unscaledDeltaTime);
                 bool show = g.alpha > 0.15f;

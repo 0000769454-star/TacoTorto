@@ -124,6 +124,7 @@ namespace TacoTorto.Game
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb.qKey.wasPressedThisFrame && !Jukebox.IsOpen) ToggleAim();
+            if (kb.cKey.wasPressedThisFrame && !Jukebox.IsOpen) ToggleTopView();
             if (State == PlayerState.Roam)
             {
                 UpdateRoam(Time.deltaTime, kb, Mouse.current);
@@ -246,11 +247,11 @@ namespace TacoTorto.Game
             if (hud == null) return;
             bool mine = tm != null && tm.IsHumanTurn;
             if (State == PlayerState.Aim)
-                hud.SetHint("BOTÃO DIREITO  mirar    BOTÃO ESQUERDO  força e tacada    SETAS  efeito    SHIFT  ajuste fino    Q  andar    ESC  pausa", true);
+                hud.SetHint("BOTÃO DIREITO  mirar    BOTÃO ESQUERDO  força e tacada    SETAS  efeito    SHIFT  ajuste fino    C  visão de cima    Q  andar    ESC  pausa", true);
             else if (State == PlayerState.Cutscene)
                 hud.SetHint("", false);
             else
-                hud.SetHint("WASD  andar    SHIFT  passinhos    MOUSE  olhar    " + (mine ? "Q  mirar    " : "") + "E  jukebox (perto dela)    ESC  pausa", true);
+                hud.SetHint("WASD  andar    SHIFT  passinhos    MOUSE  olhar    " + (mine ? "Q  mirar    C  visão de cima    " : "") + "E  jukebox (perto dela)    ESC  pausa", true);
         }
 
         // ---------------- eventos de turno ----------------
@@ -266,6 +267,15 @@ namespace TacoTorto.Game
         void OnShotTaken()
         {
             if (State == PlayerState.Aim) StartSeq(AfterShot());
+        }
+
+        /// <summary>Tecla C: liga/desliga a visão de cima. Andando, também entra na mira (se for a vez do jogador).</summary>
+        void ToggleTopView()
+        {
+            if (State == PlayerState.Cutscene) return;
+            CameraDirector.TopViewWanted = !CameraDirector.TopViewWanted;
+            if (CameraDirector.TopViewWanted && State == PlayerState.Roam) ToggleAim();
+            SetHint();
         }
 
         void ToggleAim()

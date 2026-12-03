@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace TacoTorto.Game
 {
-    public enum CameraMode { Player, Aim }
+    public enum CameraMode { Player, Aim, Top }
 
     /// <summary>
     /// Controla a Main Camera. O jogo é SOMENTE em primeira pessoa:
@@ -18,6 +18,11 @@ namespace TacoTorto.Game
 
         public static CameraDirector Instance { get; private set; }
         public CameraMode Mode { get; private set; } = CameraMode.Player;
+
+        /// <summary>Visão de cima (tecla C): câmera sobre a mesa, só o taco aparece (sem corpo e mãos) e os lustres somem.</summary>
+        public static bool TopViewWanted;
+        [SerializeField] float topFov = 62f;
+        Renderer[] bodyRenderers; bool[] bodyWasEnabled; bool bodyHidden;
 
         Vector3 fromPos; Quaternion fromRot; float fromFov;
         float blend = 1f;
@@ -62,11 +67,12 @@ namespace TacoTorto.Game
             var pc = PlayerController.Instance;
             if (pc == null) return; // sem jogador não há primeira pessoa para mostrar
 
-            CameraMode want = pc.State == PlayerState.Aim ? CameraMode.Aim : CameraMode.Player;
+            CameraMode want = pc.State == PlayerState.Aim ? (TopViewWanted ? CameraMode.Top : CameraMode.Aim) : CameraMode.Player;
             if (want != Mode) SetMode(want);
 
             Vector3 pos; Quaternion rot; float fov;
-            if (Mode == CameraMode.Aim) EvaluateAim(out pos, out rot, out fov);
+            if (Mode == CameraMode.Top) EvaluateTop(out pos, out rot, out fov);
+            else if (Mode == CameraMode.Aim) EvaluateAim(out pos, out rot, out fov);
             else pc.GetViewPose(out pos, out rot, out fov);
 
             if (blend < 1f)
@@ -79,7 +85,50 @@ namespace TacoTorto.Game
             }
             cam.transform.SetPositionAndRotation(pos, rot);
             cam.fieldOfView = fov;
+            UpdateBodyVisibility(pc, Mode == CameraMode.Top && blend >= 0.3f);
         }
+
+        // Visão de cima: câmera fixa sobre o centro da mesa olhando para baixo (eixo longo da mesa na horizontal da tela).
+        void EvaluateTop(out Vector3 pos, out Quaternion rot, out float fov)
+        {
+            fov = topFov;
+            float tanV = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+            float aspect = cam != null ? Mathf.Max(1f, cam.aspect) : 1.78f;
+            float h = Mathf.Max((TableLayout.HalfX + 0.45f) / (tanV * aspect), (TableLayout.HalfZ + 0.4f) / tanV);
+            pos = new Vector3(0f, TableLayout.FeltY + Mathf.Max(1.2f, h), 0f);
+            rot = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+        }
+
+        // Esconde o corpo e as mãos do jogador (o taco continua visível). Restaura ao sair da visão de cima.
+        void UpdateBodyVisibility(PlayerController pc, bool hide)
+        {
+            if (hide)
+            {
+                if (bodyRenderers == null)
+                {
+                    var shots = ShotController.Instance;
+                    Transform cueTr = shots != null && shots.Cue != null ? shots.Cue.CueTransform : null;
+                    var all = pc.GetComponentsInChildren<Renderer>(true);
+                    var keep = new System.Collections.Generic.List<Renderer>();
+                    foreach (var r in all) { if (r == null) continue; if (cueTr != null && r.transform.IsChildOf(cueTr)) continue; keep.Add(r); }
+                    bodyRenderers = keep.ToArray(); bodyWasEnabled = new bool[bodyRenderers.Length];
+                }
+                for (int i = 0; i < bodyRenderers.Length; i++)
+                {
+                    var r = bodyRenderers[i]; if (r == null) continue;
+                    if (!bodyHidden) bodyWasEnabled[i] = r.enabled;
+                    r.enabled = false;
+                }
+                bodyHidden = true;
+            }
+            else if (bodyHidden)
+            {
+                for (int i = 0; i < bodyRenderers.Length; i++) if (bodyRenderers[i] != null) bodyRenderers[i].enabled = bodyWasEnabled[i];
+                bodyHidden = false;
+            }
+        }
+
+        void OnDisable() { var pc = PlayerController.Instance; if (bodyHidden && pc != null) UpdateBodyVisibility(pc, false); }
 
         void EvaluateAim(out Vector3 pos, out Quaternion rot, out float fov)
         {
