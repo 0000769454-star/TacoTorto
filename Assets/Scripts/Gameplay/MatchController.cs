@@ -329,6 +329,7 @@ void OnCaptured(PaperBall ball, ShoePocket pocket)
             }
             round++;
             hud.Banner("RODADA PARA " + NameOf(winner));
+            ResultSound(winner, 0.6f);
             ActorOf(winner).Celebrate(false);
             ActorOf(1 - winner).Sulk(false);
             nextRoutine = StartCoroutine(NextRound());
@@ -346,6 +347,7 @@ void OnCaptured(PaperBall ball, ShoePocket pocket)
             ai.Stop();
             cue.Hide();
             ActorOf(winner).Celebrate(true);
+            ResultSound(winner, 1f);
             ActorOf(1 - winner).Sulk(true);
             hud.ShowResult(winner);
         }
@@ -395,5 +397,9 @@ void LateUpdate()
             other.Controller.Move(away * 2.4f * Time.deltaTime);
         }
 
-    }
+    
+
+/// <summary>Som de comemoração (vitória do jogador / partida local) ou de derrota (vitória do rival).</summary>
+        void ResultSound(int winner, float volume) { GameAudio.PlayResult(!vsComputer || winner == 0, volume); }
+}
 }

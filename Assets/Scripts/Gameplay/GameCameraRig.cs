@@ -23,14 +23,15 @@ namespace TacoTorto.Gameplay
         const float ThirdFov = 60f, TopFov = 50f;
         static readonly int EnvMask = (1 << 0) | (1 << BoardTable.LayerFurniture) | (1 << BoardTable.LayerTable);
 
-        Renderer ceiling;
+        readonly System.Collections.Generic.List<Renderer> ceilingRenderers = new System.Collections.Generic.List<Renderer>();
+        float ceilingTop = 3.3f;
+        bool ceilingHidden;
         readonly System.Collections.Generic.List<Renderer> lampRenderers = new System.Collections.Generic.List<Renderer>();
 
         void Awake()
         {
             cam = GetComponent<Camera>();
-            var t = GameObject.Find("Teto");
-            if (t != null) ceiling = t.GetComponent<Renderer>();
+            CollectCeiling();
             var luzes = GameObject.Find("Luzes");
             if (luzes != null)
                 foreach (var r in luzes.GetComponentsInChildren<Renderer>(true)) lampRenderers.Add(r);
@@ -89,7 +90,7 @@ namespace TacoTorto.Gameplay
             float halfD = m.board.halfZ + m.board.frameWidth + 0.45f;
             float tanV = Mathf.Tan(TopFov * 0.5f * Mathf.Deg2Rad);
             float height = Mathf.Max(halfD, halfW / Mathf.Max(cam.aspect, 0.5f)) / tanV;
-            Vector3 posTop = new Vector3(0f, m.board.surfaceY + height, 0f);
+            Vector3 posTop = new Vector3(0f, Mathf.Max(m.board.surfaceY + height, ceilingTop + 0.15f), 0f);   // nunca dentro da laje do teto
             Quaternion rotTop = Quaternion.Euler(90f, 0f, 0f);
 
             blend = Mathf.SmoothDamp(blend, mode == Mode.Top ? 1f : 0f, ref blendVel, 0.45f, Mathf.Infinity, dt);
@@ -97,9 +98,8 @@ namespace TacoTorto.Gameplay
             transform.position = Vector3.Lerp(posThird, posTop, e);
             transform.rotation = Quaternion.Slerp(rotThird, rotTop, e);
             cam.fieldOfView = Mathf.Lerp(ThirdFov, TopFov, e);
-            // na visão superior o teto some (continua projetando sombra)
-            if (ceiling != null)
-                ceiling.shadowCastingMode = e > 0.35f ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
+            // na visão superior o teto some: só projeta sombra (a iluminação da sala continua igual); ao voltar, reaparece
+            SetCeilingHidden(mode == Mode.Top || e > 0.12f);
             foreach (var lr in lampRenderers) if (lr != null) lr.enabled = e <= 0.35f;
         }
     
@@ -120,5 +120,30 @@ namespace TacoTorto.Gameplay
             if (!init) { smPivot = from + Vector3.up * 1.2f; init = true; }
         }
 
+
+
+void CollectCeiling()
+        {
+            ceilingRenderers.Clear();
+            ceilingTop = 3.3f;
+            // todo renderer do objeto "Teto" (e filhos), mesmo que haja mais de um
+            foreach (var tr in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (tr.name != "Teto") continue;
+                foreach (var r in tr.GetComponentsInChildren<Renderer>(true))
+                    if (!ceilingRenderers.Contains(r)) { ceilingRenderers.Add(r); ceilingTop = Mathf.Max(ceilingTop, r.bounds.max.y); }
+            }
+        }
+
+        void SetCeilingHidden(bool hide)
+        {
+            if (ceilingRenderers.Count > 0 && ceilingRenderers[0] == null) CollectCeiling();
+            if (hide == ceilingHidden) return;
+            ceilingHidden = hide;
+            var mode2 = hide ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
+            foreach (var r in ceilingRenderers) if (r != null) r.shadowCastingMode = mode2;
+        }
+
+        void OnDisable() { SetCeilingHidden(false); }
 }
 }

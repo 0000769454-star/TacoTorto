@@ -99,7 +99,7 @@ namespace TacoTorto.Gameplay
             a.GivePencil();
             a.SetReach(false);
             a.Celebrate(false);
-            ClassroomAmbience.PencilTap(a.HandPosition, 0.5f);
+            ClassroomAmbience.PencilPickup(a.HandPosition);
             taking[i] = false;
             done?.Invoke();
         }

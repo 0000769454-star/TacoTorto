@@ -26,6 +26,7 @@ namespace TacoTorto.Gameplay
         Vector3 lastPos;
         float phase, moveBlend, strikeT = 1f, stanceBlend, reachBlend, mood, moodTarget, moodUntil;
         bool stance, reach;
+        int lastStep;
 
         public static ToonLook LookOf(Kind k)
         {
@@ -130,6 +131,13 @@ namespace TacoTorto.Gameplay
             Speed = Mathf.Min(d.magnitude / dt, 7f);
             moveBlend = Mathf.Lerp(moveBlend, Mathf.Clamp01(Speed / 2f), 1f - Mathf.Exp(-14f * dt));
             phase += Speed * dt * 4.1f;
+            // passo a cada vez que o pé toca o chão (mínimo do balanço |sen(fase)|)
+            int stepIdx = Mathf.FloorToInt(phase / Mathf.PI);
+            if (stepIdx != lastStep)
+            {
+                lastStep = stepIdx;
+                if (moveBlend > 0.35f && Speed > 0.5f) ClassroomAmbience.Step(transform.position, Speed);
+            }
 
             float run = Mathf.Clamp01((Speed - 3f) / 2f);
             float s = Mathf.Sin(phase) * Mathf.Lerp(32f, 52f, run) * moveBlend;

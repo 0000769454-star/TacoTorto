@@ -254,7 +254,7 @@ public static class TacoTortoChalkAndNumbers
         mr.shadowCastingMode = ShadowCastingMode.Off;
     }
 
-    static void Numbers()
+public static void Numbers()
     {
         var balls = GameObject.Find("Bolinhas").transform;
         var source = balls.GetChild(0).GetComponent<MeshFilter>().sharedMesh;
@@ -262,19 +262,28 @@ public static class TacoTortoChalkAndNumbers
         var patches = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
         if (patches == null) { patches = Patches(source); AssetDatabase.CreateAsset(patches, meshPath); }
 
-        string[] names = { "Bolinha_Branca", "Bolinha_1", "Bolinha_2", "Bolinha_3" };
-        Color[] rings = { new Color(0.45f, 0.45f, 0.50f), new Color(0.95f, 0.62f, 0.05f), new Color(0.13f, 0.40f, 0.85f), new Color(0.86f, 0.17f, 0.15f) };
-        for (int i = 0; i < names.Length; i++)
+        // Bola branca: totalmente branca e SEM número.
+        var cue = balls.Find("Bolinha_Branca");
+        var cueNum = cue.Find("Numero");
+        if (cueNum != null) Object.DestroyImmediate(cueNum.gameObject);
+        var white = AssetDatabase.LoadAssetAtPath<Material>(MatDir + "/mat_paper_white.mat");
+        if (white != null) { white.SetColor("_BaseColor", Color.white); EditorUtility.SetDirty(white); }
+
+        // Bolinhas 1..3: cores bem distintas e número centralizado em selo branco.
+        string[] names = { null, "Bolinha_1", "Bolinha_2", "Bolinha_3" };
+        Color[] bodies = { Color.white, new Color(1f, 0.82f, 0.05f), new Color(0.08f, 0.38f, 1f), new Color(0.95f, 0.10f, 0.08f) };
+        for (int i = 1; i < names.Length; i++)
         {
             var c = new Canvas(256, 256);
+            Color ring = Color.Lerp(bodies[i], Color.black, 0.45f);
             for (int y = 0; y < 256; y++)
                 for (int x = 0; x < 256; x++)
                 {
                     float d = Vector2.Distance(new Vector2(x, y), new Vector2(127.5f, 127.5f));
-                    if (d <= 124f) c.px[y * 256 + x] = d > 108f ? rings[i] : new Color(1f, 0.98f, 0.93f);
+                    if (d <= 112f) c.px[y * 256 + x] = d > 100f ? ring : new Color(1f, 1f, 1f);
                 }
             string s = i.ToString();
-            c.Text(s, 128 - Canvas.Width(s, 140) / 2f, 58, 140, 18f, new Color(0.06f, 0.07f, 0.16f), false);
+            c.Text(s, 128 - Canvas.Width(s, 120) / 2f, 68, 120, 14f, new Color(0.05f, 0.05f, 0.10f), false);
             var tex = SaveTexture(c, "numero_" + i);
 
             var m = LoadOrCreate("mat_numero_" + i, "Universal Render Pipeline/Lit");
@@ -290,7 +299,19 @@ public static class TacoTortoChalkAndNumbers
             m.renderQueue = (int)RenderQueue.AlphaTest;
             EditorUtility.SetDirty(m);
 
+            // material próprio do corpo (cópia do papel creme, mantendo o amassado)
+            string bodyPath = MatDir + "/mat_paper_ball_" + i + ".mat";
+            var bodyMat = AssetDatabase.LoadAssetAtPath<Material>(bodyPath);
+            if (bodyMat == null)
+            {
+                AssetDatabase.CopyAsset(MatDir + "/mat_paper_cream.mat", bodyPath);
+                bodyMat = AssetDatabase.LoadAssetAtPath<Material>(bodyPath);
+            }
+            bodyMat.SetColor("_BaseColor", bodies[i]);
+            EditorUtility.SetDirty(bodyMat);
+
             var ball = balls.Find(names[i]);
+            ball.GetComponent<MeshRenderer>().sharedMaterial = bodyMat;
             var old = ball.Find("Numero");
             if (old != null) Object.DestroyImmediate(old.gameObject);
             var go = new GameObject("Numero", typeof(MeshFilter), typeof(MeshRenderer));
@@ -301,6 +322,7 @@ public static class TacoTortoChalkAndNumbers
             mr.sharedMaterial = m;
             mr.shadowCastingMode = ShadowCastingMode.Off;
         }
+        AssetDatabase.SaveAssets();
     }
 
     /// <summary>Seis selos curvos (um por lado) projetados sobre o relevo do papel amassado: sempre há um número à vista.</summary>

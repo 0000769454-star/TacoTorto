@@ -113,7 +113,12 @@ namespace TacoTorto.Gameplay
             var pf = Box("Forca", root, new Color(0.08f, 0.05f, 0.03f, 0.88f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(720, 56), new Vector2(0, 64));
             powerGroup = pf.gameObject;
             var track = Box("Trilho", pf, new Color(0.22f, 0.20f, 0.18f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(700, 36), Vector2.zero);
-            var fill = Box("Preench", track, Color.green, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(700, 36), Vector2.zero);
+            var area = Box("AreaPreench", track, new Color(0, 0, 0, 0), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            area.anchorMin = Vector2.zero; area.anchorMax = Vector2.one;
+            area.offsetMin = new Vector2(4f, 4f); area.offsetMax = new Vector2(-4f, -4f);   // margem interna: o preenchimento nunca encosta/ultrapassa o trilho
+            var fill = Box("Preench", area, Color.green, new Vector2(0f, 0f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+            fill.anchorMin = new Vector2(0f, 0f); fill.anchorMax = new Vector2(0f, 1f);
+            fill.offsetMin = fill.offsetMax = Vector2.zero;
             powerFill = fill;
             powerFillImg = fill.GetComponent<Image>();
             powerLabel = Label("Rotulo", pf, "FORÇA", 24, TextAnchor.MiddleCenter, Chalk, new Vector2(0.5f, 1f), new Vector2(200, 30), new Vector2(0, 22));
@@ -129,7 +134,7 @@ namespace TacoTorto.Gameplay
             Box("r", rt0, rc, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(16, 3), new Vector2(22, 0));
 
             // dica contextual
-            hintText = Label("Dica", root, "", 30, TextAnchor.MiddleCenter, Yellow, new Vector2(0.5f, 0f), new Vector2(1000, 44), new Vector2(0, 142));
+            hintText = Label("Dica", root, "", 30, TextAnchor.MiddleCenter, Yellow, new Vector2(0.5f, 0f), new Vector2(1000, 44), new Vector2(0, 178));   // acima do rótulo FORÇA (sem sobreposição)
             hintText.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
 
             // ajuda
@@ -156,8 +161,11 @@ namespace TacoTorto.Gameplay
             var pause = Box("Pausa", root, new Color(0, 0, 0, 0.62f), Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, true);
             pause.anchorMin = Vector2.zero; pause.anchorMax = Vector2.one; pause.offsetMin = pause.offsetMax = Vector2.zero;
             pauseGO = pause.gameObject;
-            var pc = Box("Card", pause, Wood, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(560, 470), Vector2.zero, true);
-            Box("In", pc, Board, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(540, 450), Vector2.zero);
+            var pc = Box("Card", pause, Wood, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(560, 570), Vector2.zero, true);
+            Box("In", pc, Board, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(540, 550), Vector2.zero);
+            GameSettings.Load();
+            MakeSlider(pc, "Música", new Vector2(0, 160), GameSettings.Music, GameSettings.SetMusic);
+            MakeSlider(pc, "Efeitos", new Vector2(0, 110), GameSettings.Sfx, GameSettings.SetSfx);
             Label("Titulo", pc, "PAUSADO", 54, TextAnchor.MiddleCenter, Yellow, new Vector2(0.5f, 1f), new Vector2(500, 70), new Vector2(0, -60));
             MakeButton(pc, "Continuar", new Vector2(0, 40), () => m.SetPaused(false));
             MakeButton(pc, "Reiniciar partida", new Vector2(0, -50), () => m.Restart());
@@ -184,7 +192,7 @@ namespace TacoTorto.Gameplay
         // ---------- API ----------
         public void Banner(string text) { bannerText.text = text; bannerT = 2.0f; }
         public void Say(string line) { bubbleText.text = m.NameOf(0) + ": " + line; bubbleT = 3.8f; bubbleGO.SetActive(true); }
-        public void ShowPause(bool on) { if (pauseGO != null) pauseGO.SetActive(on); }
+        public void ShowPause(bool on) { if (pauseGO != null) pauseGO.SetActive(on); if (!on) GameSettings.Save(); }
         public void HideOverlays() { pauseGO.SetActive(false); resultGO.SetActive(false); }
 
         public void ShowResult(int winner)
@@ -230,8 +238,11 @@ namespace TacoTorto.Gameplay
             if (cueOn)
             {
                 float p = Mathf.Clamp01(m.cue.Power);
-                powerFill.anchorMax = new Vector2(p, 0.5f);
-                powerFill.sizeDelta = new Vector2(700f * p, 36f);
+                // largura 100% proporcional ao trilho (ancoras), sem sizeDelta: nao ultrapassa em nenhuma resolucao
+                powerFill.anchorMin = new Vector2(0f, 0f);
+                powerFill.anchorMax = new Vector2(p, 1f);
+                powerFill.offsetMin = powerFill.offsetMax = Vector2.zero;
+                powerFill.gameObject.SetActive(p > 0.001f);
                 powerFillImg.color = p < 0.5f ? Color.Lerp(new Color(0.3f, 0.85f, 0.3f), Yellow, p * 2f) : Color.Lerp(Yellow, new Color(0.95f, 0.2f, 0.15f), (p - 0.5f) * 2f);
             }
             reticle.SetActive(m.phase == MatchPhase.Aiming && m.IsHumanTurn);
@@ -261,6 +272,24 @@ string Tally()
             string s = "\nBolinhas na rodada: " + m.score[0] + " x " + m.score[1];
             if (MatchSetup.BestOf > 1) s += "  •  Rodadas: " + m.roundWins[0] + " x " + m.roundWins[1];
             return s;
+        }
+
+
+void MakeSlider(Transform parent, string text, Vector2 pos, float value, UnityEngine.Events.UnityAction<float> onChange)
+        {
+            Label("L_" + text, parent, text, 26, TextAnchor.MiddleLeft, Chalk, new Vector2(0.5f, 0.5f), new Vector2(150, 40), pos + new Vector2(-190, 0));
+            var bg = Box("Slider_" + text, parent, new Color(0.22f, 0.20f, 0.18f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(300, 26), pos + new Vector2(60, 0), true);
+            var area = Box("Area", bg, new Color(0, 0, 0, 0), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            area.anchorMin = Vector2.zero; area.anchorMax = Vector2.one; area.offsetMin = new Vector2(4, 4); area.offsetMax = new Vector2(-4, -4);
+            var fill = Box("Fill", area, Yellow, new Vector2(0f, 0f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+            fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(value, 1f); fill.offsetMin = fill.offsetMax = Vector2.zero;
+            var sl = bg.gameObject.AddComponent<Slider>();
+            sl.targetGraphic = bg.GetComponent<Image>();
+            sl.fillRect = fill;
+            sl.direction = Slider.Direction.LeftToRight;
+            sl.minValue = 0f; sl.maxValue = 1f;
+            sl.SetValueWithoutNotify(value);
+            sl.onValueChanged.AddListener(onChange);
         }
 }
 }
