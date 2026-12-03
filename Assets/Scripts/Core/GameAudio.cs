@@ -38,6 +38,7 @@ namespace TacoTorto.Core
         Sfx[] voiceKind;
         readonly float[] lastPlay = new float[7];
         float duck = 1f, duckUntil;
+        bool wasPaused;
         AudioClip menuMusic;
         static bool quitting;
 
@@ -107,7 +108,15 @@ namespace TacoTorto.Core
         {
             var m = TacoTorto.Gameplay.MatchController.Instance;
             bool paused = m != null && m.paused;
-            float target = paused ? 0.35f : (Time.unscaledTime < duckUntil ? 0.45f : 1f);
+            if (paused != wasPaused)
+            {
+                wasPaused = paused;
+                if (paused) { if (musicSrc.isPlaying) musicSrc.Pause(); foreach (var v in voices) v.Pause(); }
+                else { musicSrc.UnPause(); foreach (var v in voices) v.UnPause(); }
+            }
+            // garante a música em loop (o Play inicial pode falhar se o áudio ainda não estava pronto)
+            if (!paused && music != null && musicSrc.clip != null && !musicSrc.isPlaying) musicSrc.Play();
+            float target = Time.unscaledTime < duckUntil ? 0.45f : 1f;
             if (!Mathf.Approximately(duck, target))
             {
                 duck = Mathf.MoveTowards(duck, target, Time.unscaledDeltaTime * 1.5f);

@@ -177,12 +177,57 @@ Transform body, ferrule, eraser;
             if (!Striking) { ApplyPose(); UpdateAimLine(); }
         }
 
+        // ---------- projeção da trajetória ----------
+        const float AimRange = 3f;
+        const float Restitution = 0.755f;       // coeficiente medido entre bolinhas
+        const float TargetLen = 0.7f, CueLen = 0.45f, BounceLen = 0.55f;
+        LineRenderer projTarget, projCue, projBounce;
+
+        LineRenderer MakeProjLine(string n, Color c)
+        {
+            var go = new GameObject(n);
+            go.transform.SetParent(aimLine.transform, false);
+            var l = go.AddComponent<LineRenderer>();
+            l.sharedMaterial = aimLine.sharedMaterial;
+            l.useWorldSpace = true;
+            l.alignment = aimLine.alignment;
+            l.textureMode = aimLine.textureMode;
+            l.numCapVertices = 2;
+            l.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            l.receiveShadows = false;
+            l.startWidth = aimLine.startWidth;
+            l.endWidth = aimLine.endWidth * 0.6f;
+            l.startColor = c;
+            l.endColor = new Color(c.r, c.g, c.b, 0f);
+            l.positionCount = 0;
+            return l;
+        }
+
+        void EnsureProjLines()
+        {
+            if (projTarget != null || aimLine == null) return;
+            projTarget = MakeProjLine("ProjAlvo", new Color(1f, 0.85f, 0.3f, 1f));
+            projCue = MakeProjLine("ProjBranca", new Color(1f, 1f, 1f, 0.7f));
+            projBounce = MakeProjLine("ProjRebote", new Color(1f, 1f, 1f, 0.6f));
+        }
+
+        static void SetSeg(LineRenderer l, Vector3 a, Vector3 b)
+        {
+            l.positionCount = 2;
+            l.SetPosition(0, a);
+            l.SetPosition(1, b);
+            l.enabled = true;
+        }
+
+        static void ClearSeg(LineRenderer l) { l.positionCount = 0; l.enabled = false; }
+
         void UpdateAimLine()
         {
             if (aimLine == null) return;
+            EnsureProjLines();
             Vector3 o = Target.transform.position;
-            Vector3 end = o + AimDir * 3f;
-            bool hit = Physics.SphereCast(o, PaperBall.Radius * 0.96f, AimDir, out RaycastHit h, 3f, aimMask, QueryTriggerInteraction.Ignore);
+            Vector3 end = o + AimDir * AimRange;
+            bool hit = Physics.SphereCast(o, PaperBall.Radius * 0.96f, AimDir, out RaycastHit h, AimRange, aimMask, QueryTriggerInteraction.Ignore);
             if (hit) end = o + AimDir * h.distance;
             aimLine.positionCount = 2;
             aimLine.SetPosition(0, o);
@@ -191,6 +236,39 @@ Transform body, ferrule, eraser;
             {
                 ghost.gameObject.SetActive(hit);
                 ghost.position = end;
+            }
+
+            ClearSeg(projTarget); ClearSeg(projCue); ClearSeg(projBounce);
+            if (!hit) return;
+
+            PaperBall other = h.collider.attachedRigidbody != null ? h.collider.attachedRigidbody.GetComponent<PaperBall>() : null;
+            if (other != null && other != Target)
+            {
+                // choque com outra bolinha: a alvo sai pela linha dos centros; a branca desvia pela tangente
+                Vector3 n = other.transform.position - end; n.y = 0f;
+                if (n.sqrMagnitude < 1e-6f) return;
+                n.Normalize();
+                float along = Vector3.Dot(AimDir, n);                 // componente normal da velocidade (cos do ângulo)
+                if (along <= 0.02f) return;
+                Vector3 tangent = AimDir - n * along;                 // componente tangencial (a branca conserva)
+                float kT = (1f + Restitution) * 0.5f * along;         // fração da velocidade que vai para a alvo
+                Vector3 cueV = tangent + n * ((1f - Restitution) * 0.5f * along);
+                Vector3 oc = other.transform.position;
+                SetSeg(projTarget, oc, oc + n * (TargetLen * Mathf.Clamp01(kT)));
+                if (cueV.sqrMagnitude > 0.0025f)
+                    SetSeg(projCue, end, end + cueV.normalized * (CueLen * Mathf.Clamp01(cueV.magnitude)));
+            }
+            else
+            {
+                // borda do quadro: mostra o rebote (reflexão com perda leve)
+                Vector3 nrm = h.normal; nrm.y = 0f;
+                if (nrm.sqrMagnitude < 0.25f) return;
+                nrm.Normalize();
+                Vector3 r = Vector3.Reflect(AimDir, nrm);
+                float len = BounceLen;
+                if (Physics.SphereCast(end, PaperBall.Radius * 0.96f, r, out RaycastHit h2, BounceLen, aimMask, QueryTriggerInteraction.Ignore))
+                    len = h2.distance;
+                SetSeg(projBounce, end, end + r * len);
             }
         }
     }

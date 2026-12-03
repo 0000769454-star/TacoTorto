@@ -25,6 +25,8 @@ namespace TacoTorto.Gameplay
 
         readonly System.Collections.Generic.List<Renderer> ceilingRenderers = new System.Collections.Generic.List<Renderer>();
         float ceilingTop = 3.3f;
+        float ceilingBottom = 3.2f;          // face de baixo do teto
+        const float CeilingMargin = 0.3f;    // folga: a câmera de 3ª pessoa nunca passa daqui
         bool ceilingHidden;
         readonly System.Collections.Generic.List<Renderer> lampRenderers = new System.Collections.Generic.List<Renderer>();
 
@@ -85,6 +87,15 @@ namespace TacoTorto.Gameplay
             if (Physics.SphereCast(smPivot, 0.18f, backDir, out RaycastHit hit, curDist, EnvMask, QueryTriggerInteraction.Ignore))
                 posThird = smPivot + backDir * Mathf.Max(0.6f, hit.distance - 0.1f);
 
+            // limite: a câmera não pode subir até o teto; encurta o recuo para manter o enquadramento
+            float maxY = ceilingBottom - CeilingMargin;
+            if (posThird.y > maxY)
+            {
+                float k = backDir.y > 0.01f ? Mathf.Max(0.6f, (maxY - smPivot.y) / backDir.y) : 0.6f;
+                posThird = smPivot + backDir * Mathf.Min(k, (posThird - smPivot).magnitude);
+                posThird.y = Mathf.Min(posThird.y, maxY);
+            }
+
             // posição superior: enquadra o quadro inteiro + tênis conforme a proporção da tela
             float halfW = m.board.halfX + m.board.frameWidth + 0.45f;
             float halfD = m.board.halfZ + m.board.frameWidth + 0.45f;
@@ -126,13 +137,15 @@ void CollectCeiling()
         {
             ceilingRenderers.Clear();
             ceilingTop = 3.3f;
+            float bottom = float.MaxValue;
             // todo renderer do objeto "Teto" (e filhos), mesmo que haja mais de um
             foreach (var tr in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (tr.name != "Teto") continue;
                 foreach (var r in tr.GetComponentsInChildren<Renderer>(true))
-                    if (!ceilingRenderers.Contains(r)) { ceilingRenderers.Add(r); ceilingTop = Mathf.Max(ceilingTop, r.bounds.max.y); }
+                    if (!ceilingRenderers.Contains(r)) { ceilingRenderers.Add(r); ceilingTop = Mathf.Max(ceilingTop, r.bounds.max.y); bottom = Mathf.Min(bottom, r.bounds.min.y); }
             }
+            if (bottom < float.MaxValue) ceilingBottom = bottom;
         }
 
         void SetCeilingHidden(bool hide)
