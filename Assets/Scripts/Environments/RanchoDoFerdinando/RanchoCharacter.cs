@@ -42,6 +42,10 @@ namespace Rancho
         public float turnSpeed = 220f;
         [Tooltip("Velocidade (por segundo) com que o corpo entra/sai da postura de tacada.")]
         public float stanceBlendSpeed = 1.8f;
+        [Tooltip("Tolerancia (m) para continuar 'em posicao' enquanto o corpo acompanha a mira.")]
+        public float holdDistance = 0.45f;
+        [Tooltip("Tolerancia (graus) para continuar 'em posicao' enquanto o corpo gira junto com a mira.")]
+        public float holdYaw = 30f;
 
         [Header("Execucao da tacada")]
         [Tooltip("Inclinacao extra do tronco no follow-through logo apos a tacada.")]
@@ -88,7 +92,7 @@ namespace Rancho
                 if (cue == null) cue = g.cue;
                 if (felt == null) felt = g.felt;
                 if (cameraRig == null) cameraRig = g.cameraRig;
-                if (playerIndex == 1) g.opponentReady = () => InPosition;
+                if (playerIndex == 1) g.opponentReady = () => InPosition && ikW >= 0.99f;   // so taca com o corpo totalmente debrucado
             }
 
             if (cue != null)
@@ -160,7 +164,12 @@ namespace Rancho
 
             float aimYaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
             float dist = GoTo(hip, aimYaw);
-            InPosition = dist < 0.06f && Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, aimYaw)) < 6f;
+            float yawErr = Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, aimYaw));
+            // Histerese: para ENTRAR na posicao exige precisao; depois de dentro tolera o corpo acompanhando a mira,
+            // senao o ajuste da mira travaria (InputEnabled cai e a velocidade de giro e zerada).
+            bool tight = dist < 0.06f && yawErr < 6f;
+            bool loose = dist < holdDistance && yawErr < holdYaw;
+            InPosition = InPosition ? loose : tight;
         }
 
         void MoveToRest()
@@ -313,7 +322,8 @@ namespace Rancho
             Speed = Mathf.Lerp(Speed, inst, 1f - Mathf.Exp(-12f * dt));
             lastPos = transform.position;
 
-            float targetW = (UsingCue && InPosition) ? 1f : 0f;
+            // mantem a postura durante o avanco da tacada (follow-through), depois volta a ficar ereto
+            float targetW = ((UsingCue && InPosition) || strikeT >= 0f) ? 1f : 0f;
             ikW = Mathf.MoveTowards(ikW, targetW, dt * stanceBlendSpeed);
 
             // follow-through da tacada
@@ -378,7 +388,36 @@ namespace Rancho
             // Mao esquerda: ponte apoiada no feltro, atras da bola.
             float topY = felt != null ? felt.position.y + felt.lossyScale.y * 0.5f : cue.Target.Position.y - DungBall.Radius;
             Vector3 bp = cue.Target.Position;
-            Vector3 bridge = new Vector3(bp.x, topY + 0.04f, bp.z) - dir * 0.30f;
+            // Ponte limitada ao alcance do braco: a mao E fica sobre a linha do taco, o mais perto da bola que o braco alcanca.
+            // Se nenhum ponto da linha for alcancavel, a mao apoia no feltro, o mais perto possivel da linha.
+            float bridgeGap = 0.30f;
+            bool bridgeReached = true;
+            float reachL = 0f, gapMax = 0.30f;
+            Vector3 onFelt = new Vector3(bp.x, topY + 0.04f, bp.z);
+            if (shoulderL != null)
+            {
+                reachL = (upperArmLength + foreArmLength) * k * 0.97f;
+                float tipToBall = Mathf.Max(0f, Vector3.Dot(bp - tip, dir));
+                gapMax = Mathf.Max(0.30f, tipToBall + sR - 0.30f);   // nao encosta na mao D
+                bridgeReached = false;
+                for (float g = 0.30f; g <= gapMax + 1e-4f; g += 0.02f)
+                {
+                    bridgeGap = g;
+                    if (Vector3.Distance(shoulderL.position, onFelt - dir * g) <= reachL) { bridgeReached = true; break; }
+                }
+            }
+            Vector3 bridge = onFelt - dir * bridgeGap;
+            if (!bridgeReached && shoulderL != null)
+            {
+                Vector3 c = shoulderL.position;
+                float dyF = c.y - onFelt.y;
+                float rH = Mathf.Sqrt(Mathf.Max(0f, reachL * reachL - dyF * dyF));   // raio horizontal alcancavel sobre o feltro
+                float gStar = Mathf.Clamp(Vector3.Dot(new Vector3(bp.x - c.x, 0f, bp.z - c.z), dir), 0.30f, gapMax);
+                Vector3 q = onFelt - dir * gStar;
+                Vector3 flatV = new Vector3(q.x - c.x, 0f, q.z - c.z);
+                float fl = flatV.magnitude;
+                bridge = new Vector3(c.x, onFelt.y, c.z) + (fl > 1e-4f ? flatV / fl * Mathf.Min(rH, fl) : Vector3.zero);
+            }
 
             Vector3 rightV = transform.right;
             Vector3 down = Vector3.down;

@@ -44,7 +44,10 @@ namespace Rancho
         public bool InputEnabled = true;
 
         float turnHold, turnVel, mouseBuffer;
+        bool armed;   // so permite carregar a forca depois que Espaco/botao esquerdo foram soltos com a mira liberada
 public float mouseSensitivity = 0.12f;
+        [Tooltip("Forca minima (0-1) para a tacada sair ao soltar. Evita tacada por clique acidental.")]
+        public float minShotPower = 0.12f;
 
         public event Action ShotFired;
 
@@ -70,7 +73,7 @@ public float mouseSensitivity = 0.12f;
             charging = false;
             pullBack = restGap;
             
-            turnHold = turnVel = mouseBuffer = 0f;
+            turnHold = turnVel = mouseBuffer = 0f; armed = false;
 State = CueState.Aiming;
             if (cueRoot) cueRoot.gameObject.SetActive(true);
             Refresh();
@@ -119,7 +122,7 @@ void ReadInput()
             {
                 charging = false;
                 Power = 0f;
-                turnHold = turnVel = mouseBuffer = 0f;
+                turnHold = turnVel = mouseBuffer = 0f; armed = false;
                 return;
             }
 
@@ -153,7 +156,8 @@ void ReadInput()
             Yaw = Mathf.Repeat(Yaw, 360f);
 
             bool hold = (kb != null && kb.spaceKey.isPressed) || (mouse != null && mouse.leftButton.isPressed);
-            if (hold)
+            if (!hold) armed = true;
+            if (hold && (charging || armed))
             {
                 charging = true;
                 Power = Mathf.Min(1f, Power + Time.deltaTime / Mathf.Max(0.1f, chargeSeconds));
@@ -161,7 +165,7 @@ void ReadInput()
             else if (charging)
             {
                 charging = false;
-                if (Power > 0.06f) Shoot(Power);
+                if (Power >= minShotPower) Shoot(Power);
                 else Power = 0f;
             }
         }

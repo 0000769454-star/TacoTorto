@@ -3,10 +3,22 @@ using UnityEngine.InputSystem;
 
 namespace Rancho
 {
+    /// <summary>Modos de jogo do jogador humano (derivados do estado real da partida).</summary>
+    public enum PlayerMode
+    {
+        Exploration,   // caminhando pelo rancho (Tab)
+        Positioning,   // indo ate a posicao de tacada
+        Aiming,        // controlando direcao e forca
+        Striking,      // tacada em execucao: controles bloqueados
+        Result,        // bolas rolando / jogada sendo resolvida
+        Return         // vez do adversario; o controle volta quando a vez recomecar
+    }
+
     /// <summary>
     /// Controle do jogador humano: na SUA vez, Tab alterna entre mirar e andar pela area.
     /// Andando: WASD move (relativo a camera), Shift corre, botao direito + mouse (ou Q/E) gira a camera.
     /// Ao voltar para a mira, o personagem caminha ate a posicao atras do taco.
+    /// Com a jukebox aberta, exploracao e mira ficam bloqueadas.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class PlayerWalker : MonoBehaviour
@@ -31,9 +43,25 @@ namespace Rancho
 
         public bool Walking { get; private set; }
 
+        /// <summary>Modo atual do jogador (para HUD, testes e outros sistemas).</summary>
+        public PlayerMode Mode
+        {
+            get
+            {
+                var g = BilliardGame.Instance;
+                if (g == null || cue == null) return PlayerMode.Return;
+                if (Walking) return PlayerMode.Exploration;
+                if (g.Current != 0 || g.Phase == BilliardGame.State.GameOver) return PlayerMode.Return;
+                if (cue.State == CueController.CueState.Striking) return PlayerMode.Striking;
+                if (g.Phase != BilliardGame.State.Aiming) return PlayerMode.Result;
+                if (character != null && !character.InPosition) return PlayerMode.Positioning;
+                return PlayerMode.Aiming;
+            }
+        }
+
         CharacterController cc;
         float camYaw, vy;
-        GUIStyle hintStyle;
+        GUIStyle hintStyle, modeStyle;
 
         void Awake()
         {
@@ -65,18 +93,20 @@ namespace Rancho
         {
             var kb = Keyboard.current;
             bool myTurn = MyTurn;
+            bool locked = Jukebox.IsOpen;
 
-            if (kb != null && kb.tabKey.wasPressedThisFrame && myTurn)
+            if (!locked && kb != null && kb.tabKey.wasPressedThisFrame && myTurn)
             {
                 if (Walking) StopWalking(); else StartWalking();
             }
+            // Fora da minha vez (ou durante a tacada) a exploracao termina sozinha.
             if (Walking && !myTurn) StopWalking();
 
-            if (Walking) Move();
+            if (Walking && !locked) Move();
 
             // So libera mira/tacada quando o personagem chegou na posicao de tacada.
             if (cue != null)
-                cue.InputEnabled = myTurn && !Walking && character != null && character.InPosition;
+                cue.InputEnabled = myTurn && !locked && !Walking && character != null && character.InPosition;
         }
 
         void StartWalking()
@@ -147,31 +177,55 @@ namespace Rancho
             if (cc.enabled) cc.Move(motion);
         }
 
+        static string ModeLabel(PlayerMode m)
+        {
+            switch (m)
+            {
+                case PlayerMode.Exploration: return "EXPLORAÇÃO";
+                case PlayerMode.Positioning: return "POSICIONAMENTO";
+                case PlayerMode.Aiming: return "MIRA";
+                case PlayerMode.Striking: return "TACADA";
+                case PlayerMode.Result: return "RESULTADO";
+                default: return "RETORNO · vez do Ferdinando";
+            }
+        }
+
         void OnGUI()
         {
             var g = BilliardGame.Instance;
             if (g == null || g.Phase == BilliardGame.State.GameOver) return;
-            bool myTurn = MyTurn;
-            if (!myTurn) return;
 
             if (hintStyle == null)
+            {
                 hintStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.UpperLeft, wordWrap = true };
+                modeStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft };
+            }
 
             float s = Screen.height / 720f;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(s, s, 1f));
-
-            string text = Walking
-                ? "ANDANDO\nWASD: andar  •  Shift: correr\nBotão direito + mouse ou Q/E: girar câmera\nTab: voltar para a mira"
-                : (character != null && !character.InPosition
-                    ? "Indo para a mesa..."
-                    : "Tab: andar pela área");
-
-            Rect r = new Rect(14f, 14f, 340f, 90f);
             Color old = GUI.color;
+
+            // rotulo do modo (sempre visivel)
+            string label = "Modo: " + ModeLabel(Mode);
             GUI.color = new Color(0.08f, 0.05f, 0.03f, 0.55f);
-            GUI.DrawTexture(new Rect(r.x - 6f, r.y - 4f, 352f, Walking ? 82f : 28f), Texture2D.whiteTexture);
-            GUI.color = new Color(1f, 1f, 1f, 0.95f);
-            GUI.Label(r, text, hintStyle);
+            GUI.DrawTexture(new Rect(8f, 8f, 300f, 24f), Texture2D.whiteTexture);
+            GUI.color = new Color(1f, 0.85f, 0.5f, 1f);
+            GUI.Label(new Rect(14f, 10f, 290f, 22f), label, modeStyle);
+
+            if (MyTurn && !Jukebox.IsOpen)
+            {
+                string text = Walking
+                    ? "WASD: andar  •  Shift: correr\nBotão direito + mouse ou Q/E: girar câmera\nTab: voltar para a mira"
+                    : (character != null && !character.InPosition
+                        ? "Indo para a mesa..."
+                        : "Tab: andar pela área");
+                int lines = Walking ? 3 : 1;
+                float h = 8f + lines * 20f;
+                GUI.color = new Color(0.08f, 0.05f, 0.03f, 0.55f);
+                GUI.DrawTexture(new Rect(8f, 36f, 352f, h), Texture2D.whiteTexture);
+                GUI.color = new Color(1f, 1f, 1f, 0.95f);
+                GUI.Label(new Rect(14f, 38f, 340f, h), text, hintStyle);
+            }
             GUI.color = old;
         }
     }
