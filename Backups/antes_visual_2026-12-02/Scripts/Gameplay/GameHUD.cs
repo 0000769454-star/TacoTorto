@@ -1,0 +1,257 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+using TacoTorto.Core;
+
+namespace TacoTorto.Gameplay
+{
+    /// <summary>HUD escolar criada por código: placar de lousa com moldura de madeira, turno, força, mira, ajuda, balão de fala, pausa e resultado.</summary>
+    public class GameHUD : MonoBehaviour
+    {
+        MatchController m;
+        Font font;
+        Text nameL, nameR, scoreL, scoreR, turnText, roundText, bannerText, bubbleText, hintText, powerLabel, resultTitle, resultSub, camTag;
+        RectTransform powerFill;
+        Image powerFillImg;
+        GameObject powerGroup, pauseGO, resultGO, bubbleGO, reticle, helpGO;
+        CanvasGroup bannerGroup;
+        float bannerT, bubbleT;
+
+        static readonly Color Wood = new Color(0.40f, 0.24f, 0.12f, 1f);
+        static readonly Color WoodLight = new Color(0.62f, 0.40f, 0.20f, 1f);
+        static readonly Color Board = new Color(0.09f, 0.20f, 0.16f, 0.96f);
+        static readonly Color Chalk = new Color(0.94f, 0.95f, 0.88f, 1f);
+        static readonly Color Yellow = new Color(1f, 0.86f, 0.25f, 1f);
+
+        public static GameHUD Create(MatchController owner)
+        {
+            var go = new GameObject("HUD");
+            var h = go.AddComponent<GameHUD>();
+            h.Build(owner);
+            return h;
+        }
+
+        // ---------- helpers ----------
+        RectTransform Box(string n, Transform parent, Color c, Vector2 anchor, Vector2 pivot, Vector2 size, Vector2 pos, bool raycast = false)
+        {
+            var go = new GameObject(n, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.pivot = pivot;
+            rt.sizeDelta = size;
+            rt.anchoredPosition = pos;
+            var img = go.GetComponent<Image>();
+            img.color = c;
+            img.raycastTarget = raycast;
+            return rt;
+        }
+
+        Text Label(string n, Transform parent, string s, int size, TextAnchor al, Color c, Vector2 anchor, Vector2 size2, Vector2 pos)
+        {
+            var go = new GameObject(n, typeof(RectTransform), typeof(Text));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size2;
+            rt.anchoredPosition = pos;
+            var t = go.GetComponent<Text>();
+            t.font = font; t.fontSize = size; t.fontStyle = FontStyle.Bold; t.alignment = al; t.color = c; t.text = s;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            return t;
+        }
+
+        void MakeButton(Transform parent, string text, Vector2 pos, UnityEngine.Events.UnityAction onClick)
+        {
+            var rt = Box("Btn_" + text, parent, WoodLight, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(420, 70), pos, true);
+            var btn = rt.gameObject.AddComponent<Button>();
+            var cb = btn.colors;
+            cb.normalColor = Color.white; cb.highlightedColor = new Color(1f, 0.95f, 0.75f); cb.pressedColor = new Color(0.8f, 0.7f, 0.5f);
+            btn.colors = cb;
+            btn.targetGraphic = rt.GetComponent<Image>();
+            btn.onClick.AddListener(() => { AudioManager.Click(); onClick(); });
+            Label("T", rt, text, 32, TextAnchor.MiddleCenter, Chalk, new Vector2(0.5f, 0.5f), new Vector2(400, 60), Vector2.zero);
+        }
+
+        // ---------- construção ----------
+        void Build(MatchController owner)
+        {
+            m = owner;
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+            if (FindAnyObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                es.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
+            }
+
+            var canvas = gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 50;
+            var sc = gameObject.AddComponent<CanvasScaler>();
+            sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            sc.referenceResolution = new Vector2(1920, 1080);
+            sc.matchWidthOrHeight = 0.5f;
+            gameObject.AddComponent<GraphicRaycaster>();
+            Transform root = transform;
+
+            // placar (lousa com moldura de madeira)
+            var frame = Box("Placar", root, Wood, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(1000, 120), new Vector2(0, -14));
+            var inner = Box("Lousa", frame, Board, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(984, 104), Vector2.zero);
+            nameL = Label("NomeE", inner, "CHAVES", 30, TextAnchor.MiddleCenter, Chalk, new Vector2(0.5f, 0.5f), new Vector2(360, 40), new Vector2(-310, 24));
+            scoreL = Label("PontosE", inner, "0 / 2", 50, TextAnchor.MiddleCenter, Chalk, new Vector2(0.5f, 0.5f), new Vector2(360, 56), new Vector2(-310, -22));
+            nameR = Label("NomeD", inner, "PROF. GIRAFALES", 30, TextAnchor.MiddleCenter, Chalk, new Vector2(0.5f, 0.5f), new Vector2(360, 40), new Vector2(310, 24));
+            scoreR = Label("PontosD", inner, "0 / 2", 50, TextAnchor.MiddleCenter, Chalk, new Vector2(0.5f, 0.5f), new Vector2(360, 56), new Vector2(310, -22));
+            turnText = Label("Turno", inner, "", 26, TextAnchor.MiddleCenter, Yellow, new Vector2(0.5f, 0.5f), new Vector2(260, 40), new Vector2(0, 22));
+            roundText = Label("Rodada", inner, "", 20, TextAnchor.MiddleCenter, Chalk, new Vector2(0.5f, 0.5f), new Vector2(260, 50), new Vector2(0, -22));
+
+            // barra de força
+            var pf = Box("Forca", root, new Color(0.08f, 0.05f, 0.03f, 0.88f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(720, 56), new Vector2(0, 64));
+            powerGroup = pf.gameObject;
+            var track = Box("Trilho", pf, new Color(0.22f, 0.20f, 0.18f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(700, 36), Vector2.zero);
+            var fill = Box("Preench", track, Color.green, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(700, 36), Vector2.zero);
+            powerFill = fill;
+            powerFillImg = fill.GetComponent<Image>();
+            powerLabel = Label("Rotulo", pf, "FORÇA", 24, TextAnchor.MiddleCenter, Chalk, new Vector2(0.5f, 1f), new Vector2(200, 30), new Vector2(0, 22));
+
+            // mira
+            var rt0 = Box("Mira", root, new Color(0, 0, 0, 0), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(60, 60), Vector2.zero);
+            reticle = rt0.gameObject;
+            Color rc = new Color(1f, 1f, 1f, 0.85f);
+            Box("p", rt0, rc, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(5, 5), Vector2.zero);
+            Box("t", rt0, rc, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(3, 16), new Vector2(0, 22));
+            Box("b", rt0, rc, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(3, 16), new Vector2(0, -22));
+            Box("l", rt0, rc, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(16, 3), new Vector2(-22, 0));
+            Box("r", rt0, rc, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(16, 3), new Vector2(22, 0));
+
+            // dica contextual
+            hintText = Label("Dica", root, "", 30, TextAnchor.MiddleCenter, Yellow, new Vector2(0.5f, 0f), new Vector2(1000, 44), new Vector2(0, 142));
+            hintText.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
+
+            // ajuda
+            var help = Box("Ajuda", root, new Color(0f, 0f, 0f, 0.5f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(560, 168), new Vector2(20, 20));
+            helpGO = help.gameObject;
+            var ht = Label("Texto", help, "WASD andar    SHIFT correr\nMOUSE câmera / mira\nE tacar perto da mesa (E de novo cancela)\nESPAÇO segurar e soltar = força da tacada\nC câmera superior    ESC pausa    H ocultar", 22,
+                TextAnchor.MiddleLeft, Chalk, new Vector2(0.5f, 0.5f), new Vector2(530, 150), Vector2.zero);
+            ht.fontStyle = FontStyle.Normal;
+
+            // balão do Chaves
+            var bub = Box("Balao", root, new Color(1f, 1f, 0.92f, 0.97f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(640, 100), new Vector2(20, 200));
+            bubbleGO = bub.gameObject;
+            bubbleText = Label("Fala", bub, "", 28, TextAnchor.MiddleLeft, new Color(0.25f, 0.13f, 0.05f), new Vector2(0.5f, 0.5f), new Vector2(600, 84), Vector2.zero);
+
+            // faixa de aviso
+            var ban = Box("Aviso", root, new Color(0f, 0f, 0f, 0.62f), new Vector2(0.5f, 0.72f), new Vector2(0.5f, 0.5f), new Vector2(820, 110), Vector2.zero);
+            bannerGroup = ban.gameObject.AddComponent<CanvasGroup>();
+            bannerGroup.alpha = 0f;
+            bannerText = Label("Texto", ban, "", 56, TextAnchor.MiddleCenter, Yellow, new Vector2(0.5f, 0.5f), new Vector2(800, 100), Vector2.zero);
+
+            camTag = Label("CamTag", root, "CÂMERA SUPERIOR  •  C para voltar", 24, TextAnchor.MiddleLeft, Chalk, new Vector2(0f, 1f), new Vector2(520, 36), new Vector2(290, -36));
+
+            // pausa
+            var pause = Box("Pausa", root, new Color(0, 0, 0, 0.62f), Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, true);
+            pause.anchorMin = Vector2.zero; pause.anchorMax = Vector2.one; pause.offsetMin = pause.offsetMax = Vector2.zero;
+            pauseGO = pause.gameObject;
+            var pc = Box("Card", pause, Wood, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(560, 470), Vector2.zero, true);
+            Box("In", pc, Board, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(540, 450), Vector2.zero);
+            Label("Titulo", pc, "PAUSADO", 54, TextAnchor.MiddleCenter, Yellow, new Vector2(0.5f, 1f), new Vector2(500, 70), new Vector2(0, -60));
+            MakeButton(pc, "Continuar", new Vector2(0, 40), () => m.SetPaused(false));
+            MakeButton(pc, "Reiniciar partida", new Vector2(0, -50), () => m.Restart());
+            MakeButton(pc, "Menu principal", new Vector2(0, -140), () => m.BackToMenu());
+            pauseGO.SetActive(false);
+
+            // resultado
+            var res = Box("Resultado", root, new Color(0, 0, 0, 0.66f), Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, true);
+            res.anchorMin = Vector2.zero; res.anchorMax = Vector2.one; res.offsetMin = res.offsetMax = Vector2.zero;
+            resultGO = res.gameObject;
+            var rc2 = Box("Card", res, Wood, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(620, 440), Vector2.zero, true);
+            Box("In", rc2, Board, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(600, 420), Vector2.zero);
+            resultTitle = Label("Titulo", rc2, "", 60, TextAnchor.MiddleCenter, Yellow, new Vector2(0.5f, 1f), new Vector2(580, 80), new Vector2(0, -64));
+            resultSub = Label("Sub", rc2, "", 28, TextAnchor.MiddleCenter, Chalk, new Vector2(0.5f, 1f), new Vector2(560, 70), new Vector2(0, -138));
+            MakeButton(rc2, "Jogar de novo", new Vector2(0, -20), () => m.Restart());
+            MakeButton(rc2, "Menu principal", new Vector2(0, -110), () => m.BackToMenu());
+            resultGO.SetActive(false);
+
+            bubbleGO.SetActive(false);
+            powerGroup.SetActive(false);
+            reticle.SetActive(false);
+        }
+
+        // ---------- API ----------
+        public void Banner(string text) { bannerText.text = text; bannerT = 2.0f; }
+        public void Say(string line) { bubbleText.text = "Chaves: " + line; bubbleT = 3.8f; bubbleGO.SetActive(true); }
+        public void ShowPause(bool on) { if (pauseGO != null) pauseGO.SetActive(on); }
+        public void HideOverlays() { pauseGO.SetActive(false); resultGO.SetActive(false); }
+
+        public void ShowResult(int winner)
+        {
+            resultGO.SetActive(true);
+            if (m.vsComputer)
+            {
+                resultTitle.text = winner == 0 ? "VITÓRIA!" : "DERROTA";
+                resultSub.text = (winner == 0 ? "O Chaves encaçapou a última bolinha!" : "O Professor Girafales encaçapou a última bolinha.") + Tally();
+                Say(winner == 0 ? "Eu ganhei! Eu ganhei!" : "Isso não vale! O professor tem as pernas compridas!");
+            }
+            else
+            {
+                resultTitle.text = "FIM DE JOGO";
+                resultSub.text = m.NameOf(winner) + " encaçapou a última bolinha e venceu!" + Tally();
+            }
+        }
+
+        // ---------- atualização ----------
+        void Update()
+        {
+            if (m == null || m.cue == null) return;
+            float dt = Time.unscaledDeltaTime;
+            var kb = Keyboard.current;
+            if (kb != null && kb.hKey.wasPressedThisFrame) helpGO.SetActive(!helpGO.activeSelf);
+
+            scoreL.text = m.score[0].ToString();
+            scoreR.text = m.score[1].ToString();
+            bool over = m.phase == MatchPhase.GameOver;
+            nameL.color = (!over && m.current == 0) ? Yellow : Chalk;
+            nameR.color = (!over && m.current == 1) ? Yellow : Chalk;
+            nameR.text = m.vsComputer ? "PROF. GIRAFALES" : "PROF. GIRAFALES (J2)";
+            turnText.text = over ? "FIM DE JOGO" : (m.current == 0 ? "VEZ DO CHAVES" : "VEZ DO PROFESSOR");
+            string left = m.BallsRemaining == 1 ? "Resta 1 bolinha" : "Restam " + m.BallsRemaining + " bolinhas";
+            roundText.text = MatchSetup.BestOf > 1
+                ? "Rodada " + m.round + "  •  Ganhas " + m.roundWins[0] + " x " + m.roundWins[1] + "\n" + left
+                : "Última bolinha vence\n" + left;
+
+            bool cueOn = m.cue.Visible;
+            powerGroup.SetActive(cueOn);
+            if (cueOn)
+            {
+                float p = Mathf.Clamp01(m.cue.Power);
+                powerFill.anchorMax = new Vector2(p, 0.5f);
+                powerFill.sizeDelta = new Vector2(700f * p, 36f);
+                powerFillImg.color = p < 0.5f ? Color.Lerp(new Color(0.3f, 0.85f, 0.3f), Yellow, p * 2f) : Color.Lerp(Yellow, new Color(0.95f, 0.2f, 0.15f), (p - 0.5f) * 2f);
+            }
+            reticle.SetActive(m.phase == MatchPhase.Aiming && m.IsHumanTurn);
+
+            string hint = "";
+            if (m.phase == MatchPhase.Aiming && m.IsHumanTurn && !m.cue.Striking) hint = "Mire com o mouse  •  segure ESPAÇO e solte para tacar  •  E cancela";
+            else if (m.phase == MatchPhase.Free && m.IsHumanTurn) hint = (m.human != null && m.human.CanAim) ? "Aperte E para tacar" : (m.board.AnyMoving() ? "Aguarde as bolinhas pararem..." : "Chegue perto da mesa e aperte E");
+            else if (m.phase == MatchPhase.Free && !m.IsHumanTurn) hint = "O professor está se preparando...";
+            hintText.text = over || m.paused ? "" : hint;
+
+            camTag.gameObject.SetActive(m.rig != null && m.rig.mode == GameCameraRig.Mode.Top);
+
+            if (bannerT > 0f) { bannerT -= dt; bannerGroup.alpha = Mathf.Clamp01(bannerT / 0.4f); } else bannerGroup.alpha = 0f;
+            if (bubbleT > 0f) { bubbleT -= dt; if (bubbleT <= 0f) bubbleGO.SetActive(false); }
+        }
+    
+
+string Tally()
+        {
+            string s = "\nBolinhas na rodada: " + m.score[0] + " x " + m.score[1];
+            if (MatchSetup.BestOf > 1) s += "  •  Rodadas: " + m.roundWins[0] + " x " + m.roundWins[1];
+            return s;
+        }
+}
+}

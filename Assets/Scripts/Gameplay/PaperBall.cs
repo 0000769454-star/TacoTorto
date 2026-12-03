@@ -10,6 +10,29 @@ namespace TacoTorto.Gameplay
     {
         public const float Radius = 0.055f;
         public const float MaxSpeed = 6.5f;
+        public const float Mass = 0.17f;          // massa de bola de sinuca: pesada e sólida
+        public const float Drag = 0.3f;           // amortecimento linear/angular (iguais: a rolagem continua acoplada)
+        public const float RollDecel = 0.4f;      // resistência de rolamento do quadro, em m/s² (força constante, sem overshoot)
+        const float StopSpeed = 0.03f, StopSpin = 0.8f;
+
+        /// <summary>Distância até parar partindo da velocidade v: v' = -(Drag*v + RollDecel). Usada pela IA para calibrar a força.</summary>
+        public static float StopDistance(float v)
+        {
+            if (v <= 0f) return 0f;
+            return v / Drag - (RollDecel / (Drag * Drag)) * Mathf.Log(1f + Drag * v / RollDecel);
+        }
+
+        /// <summary>Velocidade inicial necessária para a bolinha rolar 'dist' metros até parar (inverso de StopDistance).</summary>
+        public static float SpeedForStopDistance(float dist)
+        {
+            float lo = 0f, hi = 30f;
+            for (int i = 0; i < 40; i++)
+            {
+                float mid = 0.5f * (lo + hi);
+                if (StopDistance(mid) < dist) lo = mid; else hi = mid;
+            }
+            return 0.5f * (lo + hi);
+        }
 
         public bool isCue;
         public string label = "Bolinha";
@@ -22,33 +45,57 @@ namespace TacoTorto.Gameplay
         static int nextSerial;
         int serial;
 
-        void Awake()
+void Awake()
         {
             serial = nextSerial++;
             Body = GetComponent<Rigidbody>();
             col = GetComponent<SphereCollider>();
             baseScale = transform.localScale;
-            Body.mass = 0.06f;
-            Body.linearDamping = 1.0f;
-            Body.angularDamping = 1.2f;
+            Body.mass = Mass;
+            Body.linearDamping = Drag;
+            Body.angularDamping = Drag;
             Body.interpolation = RigidbodyInterpolation.Interpolate;
             Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            Body.maxAngularVelocity = 60f;
+            Body.maxAngularVelocity = 150f;   // rolando a 6,5 m/s a bolinha gira ~118 rad/s
             Body.maxDepenetrationVelocity = 3f;
+            Body.solverIterations = 12;
+            Body.solverVelocityIterations = 4;
         }
 
-        public bool IsMoving => !Pocketed && Body.linearVelocity.sqrMagnitude > 0.0016f;
+        public bool IsMoving => !Pocketed && HorizontalSqrSpeed() > 0.0016f;
 
-        void FixedUpdate()
+        // A velocidade vertical residual do contato com a mesa não conta como movimento.
+        float HorizontalSqrSpeed() { Vector3 v = Body.linearVelocity; return v.x * v.x + v.z * v.z; }
+
+void FixedUpdate()
         {
             if (Pocketed) return;
+            float dt = Time.fixedDeltaTime;
             Vector3 v = Body.linearVelocity;
             float sp = v.magnitude;
-            if (sp > MaxSpeed) Body.linearVelocity = v * (MaxSpeed / sp);
-            else if (sp < 0.035f && Body.angularVelocity.sqrMagnitude < 0.6f)
+            if (sp > MaxSpeed) { v *= MaxSpeed / sp; Body.linearVelocity = v; }
+
+            Vector3 hv = new Vector3(v.x, 0f, v.z);
+            float hs = hv.magnitude;
+            Vector3 w = Body.angularVelocity;
+
+            // parada natural: quase sem velocidade e sem giro, assenta de vez (sem tremedeira)
+            if (hs < StopSpeed && w.sqrMagnitude < StopSpin * StopSpin)
             {
-                Body.linearVelocity = Vector3.zero;
+                Body.linearVelocity = new Vector3(0f, v.y, 0f);
                 Body.angularVelocity = Vector3.zero;
+                return;
+            }
+
+            // resistência de rolamento: força e torque opostos ao movimento, limitados para nunca inverter a velocidade
+            if (hs > 1e-4f)
+            {
+                float a = Mathf.Min(RollDecel, hs / dt);
+                Body.AddForce(-hv / hs * a, ForceMode.Acceleration);
+                Vector3 wh = new Vector3(w.x, 0f, w.z);
+                float ws = wh.magnitude;
+                if (ws > 1e-3f)
+                    Body.AddTorque(-wh / ws * Mathf.Min(a / Radius, ws / dt), ForceMode.Acceleration);
             }
         }
 

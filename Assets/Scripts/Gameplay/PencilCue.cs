@@ -38,7 +38,45 @@ namespace TacoTorto.Gameplay
             return v.sqrMagnitude < 1e-6f ? Vector3.right : v.normalized;
         }
 
-        void Awake() { SetVisuals(false); }
+void Awake() { CacheParts(); SetVisuals(false); }
+
+Transform body, ferrule, eraser;
+        Vector3 bodyPos, bodyScale, ferrulePos, eraserPos;
+        float bodyLength = 1f;
+        const float ModelLength = 1.115f;
+
+        void CacheParts()
+        {
+            if (pencil == null) return;
+            body = pencil.Find("Corpo");
+            ferrule = pencil.Find("Metal");
+            eraser = pencil.Find("Borracha");
+            if (body != null) { bodyPos = body.localPosition; bodyScale = body.localScale; bodyLength = Mathf.Max(0.1f, bodyScale.y * 2f); }
+            if (ferrule != null) ferrulePos = ferrule.localPosition;
+            if (eraser != null) eraserPos = eraser.localPosition;
+        }
+
+        /// <summary>Alonga o corpo do lápis (a ponta não se move) até ele chegar na mão de quem está tacando.</summary>
+        public void SetReachLength(float wanted)
+        {
+            float extra = Mathf.Max(0f, wanted - ModelLength);
+            Vector3 shift = Vector3.back * extra;
+            if (body != null)
+            {
+                body.localPosition = bodyPos + shift * 0.5f;
+                body.localScale = new Vector3(bodyScale.x, bodyScale.y * (1f + extra / bodyLength), bodyScale.z);
+            }
+            if (ferrule != null) ferrule.localPosition = ferrulePos + shift;
+            if (eraser != null) eraser.localPosition = eraserPos + shift;
+        }
+
+        /// <summary>Pinta o taco com a cor do lápis de quem está jogando.</summary>
+        public void SetPaint(Color c)
+        {
+            if (body == null) return;
+            body.GetComponent<Renderer>().sharedMaterial = ToonKit.RuntimeMaterial(c);
+        }
+
 
         public void Show(PaperBall cue, Vector3 dir)
         {
@@ -99,8 +137,13 @@ namespace TacoTorto.Gameplay
             pull = -Gap;
             ApplyPose();
 
-            Target.Body.linearVelocity = AimDir * speed;
-            Target.Body.angularVelocity = Vector3.Cross(Vector3.up, AimDir) * (speed / PaperBall.Radius) * -0.6f;
+            // Tacada como impulso real aplicado a 0,4R acima do centro da bolinha: a bolinha sai já rolando (v = ωR),
+            // sem efeito de recuo, e a velocidade inicial é proporcional à força escolhida.
+            var body = Target.Body;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            Vector3 tipPoint = body.worldCenterOfMass + Vector3.up * (0.4f * PaperBall.Radius);
+            body.AddForceAtPosition(AimDir * (speed * body.mass), tipPoint, ForceMode.Impulse);
             ClassroomAmbience.PencilTap(Target.transform.position, Power);
             Struck?.Invoke(speed);
 
