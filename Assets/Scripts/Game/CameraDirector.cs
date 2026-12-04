@@ -29,6 +29,17 @@ namespace TacoTorto.Game
         Vector3 aimBall; bool aimBallValid;
         Vector3 viewDir = Vector3.right; bool viewDirValid;
 
+        // cinemática (poder Quarta Bola): a pose vem de fora e a volta ao normal usa a mesma transição suave
+        bool cine; Vector3 cinePos; Quaternion cineRot = Quaternion.identity; float cineFov = 58f;
+        float shakeT, shakeDur = 1f, shakeAmp;
+        public bool Cinematic => cine;
+
+        public void BeginCinematic() { if (cam == null) return; CaptureFrom(); cine = true; blend = 0f; cinePos = fromPos; cineRot = fromRot; cineFov = fromFov; }
+        public void SetCinematicPose(Vector3 p, Quaternion r, float fov) { cinePos = p; cineRot = r; cineFov = fov; }
+        public void EndCinematic() { if (!cine) return; CaptureFrom(); cine = false; blend = 0f; }
+        /// <summary>Tremor de câmera (impacto): amplitude em metros, decai até zero.</summary>
+        public void Shake(float amplitude, float seconds) { shakeAmp = amplitude; shakeDur = Mathf.Max(0.05f, seconds); shakeT = shakeDur; }
+
         void Awake()
         {
             Instance = this;
@@ -67,11 +78,15 @@ namespace TacoTorto.Game
             var pc = PlayerController.Instance;
             if (pc == null) return; // sem jogador não há primeira pessoa para mostrar
 
-            CameraMode want = pc.State == PlayerState.Aim ? (TopViewWanted ? CameraMode.Top : CameraMode.Aim) : CameraMode.Player;
-            if (want != Mode) SetMode(want);
+            if (!cine)
+            {
+                CameraMode want = pc.State == PlayerState.Aim ? (TopViewWanted ? CameraMode.Top : CameraMode.Aim) : CameraMode.Player;
+                if (want != Mode) SetMode(want);
+            }
 
             Vector3 pos; Quaternion rot; float fov;
-            if (Mode == CameraMode.Top) EvaluateTop(out pos, out rot, out fov);
+            if (cine) { pos = cinePos; rot = cineRot; fov = cineFov; }
+            else if (Mode == CameraMode.Top) EvaluateTop(out pos, out rot, out fov);
             else if (Mode == CameraMode.Aim) EvaluateAim(out pos, out rot, out fov);
             else pc.GetViewPose(out pos, out rot, out fov);
 
@@ -82,6 +97,14 @@ namespace TacoTorto.Game
                 pos = Vector3.Lerp(fromPos, pos, k);
                 rot = Quaternion.Slerp(fromRot, rot, k);
                 fov = Mathf.Lerp(fromFov, fov, k);
+            }
+            if (shakeT > 0f)
+            {
+                shakeT -= Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(shakeT / shakeDur); k *= k;
+                float t = Time.unscaledTime * 38f;
+                pos += new Vector3(Mathf.PerlinNoise(t, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, t) - 0.5f, Mathf.PerlinNoise(t, 5.1f) - 0.5f) * 2f * shakeAmp * k;
+                rot *= Quaternion.Euler(0f, 0f, (Mathf.PerlinNoise(2.2f, t) - 0.5f) * 6f * shakeAmp * 40f * k);
             }
             cam.transform.SetPositionAndRotation(pos, rot);
             cam.fieldOfView = fov;
@@ -149,6 +172,8 @@ namespace TacoTorto.Game
         /// logo acima do taco), olhando a bola e a linha da tacada. O taco e as mãos aparecem na parte de baixo da tela e a
         /// mesa continua visível. Usada também pela cutscene de preparação.
         /// </summary>
+        public static float HandsPitch = 0f; // era 7° para enquadrar as mãos; sem mãos, volta ao enquadramento original
+
         public static void AimPose(Vector3 ball, Vector3 dir, float power01, out Vector3 pos, out Quaternion rot, out float fov)
         {
             dir.y = 0f;
@@ -165,7 +190,8 @@ namespace TacoTorto.Game
             pos = eye - dir * (power01 * 0.04f);
 
             Vector3 look = ball + dir * 0.50f; look.y = ball.y - 0.01f;
-            rot = Quaternion.LookRotation(look - pos, Vector3.up);
+            // leve inclinação extra para baixo: traz a mão da ponte e o taco para dentro do quadro (mãos visíveis em 1ª pessoa)
+            rot = Quaternion.LookRotation(look - pos, Vector3.up) * Quaternion.Euler(HandsPitch, 0f, 0f);
             fov = 58f;
         }
 

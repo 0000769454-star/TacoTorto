@@ -72837,6 +72837,13 @@ MonoBehaviour:
   backClip: {fileID: 8300000, guid: dc54cfac50cc2c341b8d265692ba68e2, type: 3}
   whooshClip: {fileID: 8300000, guid: 90ade891535d2104487c457621c5a8fa, type: 3}
   ballClickClip: {fileID: 8300000, guid: a864b89778d9d70429e27166fa270213, type: 3}
+  gameMusic: {fileID: 8300000, guid: b85ba54312b12dd48be7519354ff3118, type: 3}
+  powerUpCollectClip: {fileID: 8300000, guid: 3b7693aa1f88111438c9593c13c042c1, type: 3}
+  powerUpActivateClip: {fileID: 8300000, guid: 089c45c51534b904ebba26f3549de196, type: 3}
+  blindClip: {fileID: 8300000, guid: df85612f36e3cc64fb1946de0a3b1e17, type: 3}
+  impactClip: {fileID: 8300000, guid: 4f1d4cdd25e1085448706cbf83d1be0c, type: 3}
+  notifyClip: {fileID: 8300000, guid: 7c3e521466e57714095be5777321878f, type: 3}
+  gameSceneName: Game
   musicBaseVolume: 0.55
 --- !u!4 &2120288353
 Transform:

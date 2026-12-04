@@ -43,6 +43,8 @@ namespace TacoTorto.Game
             // pausa "pensando" (a câmera cinematográfica mostra a mesa)
             yield return new WaitForSeconds(Random.Range(1.4f, 2.4f));
             while (mm.AnyBallMoving() || Time.timeScale == 0f) yield return null;
+            yield return PowerUpManager.AiTurnRoutine();
+            while (mm.AnyBallMoving() || Time.timeScale == 0f || PowerUpManager.Busy) yield return null;
 
             Vector3 dir; float power;
             ChooseShot(out dir, out power);
@@ -70,6 +72,8 @@ namespace TacoTorto.Game
         {
             Thinking = true;
             while (mm.AnyBallMoving() || Time.timeScale == 0f) yield return null;
+            yield return PowerUpManager.AiTurnRoutine();
+            while (mm.AnyBallMoving() || Time.timeScale == 0f || PowerUpManager.Busy) yield return null;
             Vector3 dir; float power;
             ChooseShot(out dir, out power);
             float total = Random.Range(3f, 7f);
@@ -105,7 +109,7 @@ namespace TacoTorto.Game
                     if (cut < 0.3f) continue;
                     if (!Clear(cue, ghost, target, r)) continue;
                     if (!Clear(tp, pocket, target, r * 0.9f, true)) continue;
-                    float score = cut * 2f - (cueDist + tpDist) * 0.35f + Mathf.Min(clr, 0.06f) * 6f;
+                    float score = cut * 2f - (cueDist + tpDist) * 0.35f + Mathf.Min(clr, 0.06f) * 6f + PowerUpManager.OrbBonus(cue, ghost, tp, pocket);
                     options.Add(new Option { dir = aim, total = cueDist + tpDist, score = score });
                 }
             }
@@ -118,6 +122,7 @@ namespace TacoTorto.Game
                 else if (MatchSetup.Difficulty == Difficulty.Medium && Random.value < 0.3f) pick = Mathf.Min(1, options.Count - 1);
                 var o = options[pick];
                 float sigma = MatchSetup.Difficulty == Difficulty.Easy ? 3.2f : MatchSetup.Difficulty == Difficulty.Medium ? 1.3f : 0.35f;
+                sigma *= PowerUpManager.CpuSigmaMultiplier();
                 dir = Quaternion.AngleAxis(Gaussian() * sigma, Vector3.up) * o.dir;
                 float speed = Mathf.Clamp(1.4f + 1.25f * o.total, 1.8f, 6.0f);
                 power = SpeedToPower(speed) + Random.Range(-0.04f, 0.04f);

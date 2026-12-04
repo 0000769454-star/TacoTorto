@@ -40,6 +40,9 @@ namespace TacoTorto.Game
         public Vector3 SpawnPosition { get; set; }
         public bool IsMoving { get; private set; }
         public bool IsOnTable => State == BallState.OnTable;
+        /// <summary>true durante a queda livre da quarta bola (a física normal de rolamento fica suspensa).</summary>
+        public bool Dropping { get; private set; }
+        PhysicsMaterial originalMaterial;
         /// <summary>Parâmetros reais de desaceleração (usados pela previsão da linha de mira).</summary>
         public float LinearDamping => linearDamping;
         public float RollingDeceleration => rollingDeceleration;
@@ -88,6 +91,7 @@ namespace TacoTorto.Game
         void FixedUpdate()
         {
             if (State != BallState.OnTable) { IsMoving = false; return; }
+            if (Dropping) { IsMoving = true; return; }
 
             if (TableLayout.IsOutOfBounds(Body.position)) { Pocket(PocketController.Nearest(Body.position)); return; }
 
@@ -159,6 +163,29 @@ namespace TacoTorto.Game
 
             TableSurface surface = c.collider.GetComponent<TableSurface>();
             if (surface != null && surface.kind == TableSurfaceKind.Cushion) BallHitCushion?.Invoke(this, rel);
+        }
+
+        /// <summary>Solta a bola em queda livre com material quicante (poder Quarta Bola).</summary>
+        public void BeginDrop(PhysicsMaterial bouncy)
+        {
+            Dropping = true; IsMoving = true;
+            originalMaterial = col.sharedMaterial;
+            if (bouncy != null) col.sharedMaterial = bouncy;
+            Body.isKinematic = false;
+            Body.linearVelocity = Vector3.down * 0.1f;
+            Body.angularVelocity = Vector3.zero;
+        }
+
+        /// <summary>Encerra a queda: restaura o material, assenta a bola no feltro e devolve a física normal.</summary>
+        public void EndDrop()
+        {
+            if (!Dropping) return;
+            Dropping = false;
+            col.sharedMaterial = originalMaterial;
+            Vector3 p = Body.position; p.y = TableLayout.BallY;
+            Body.position = p; transform.position = p;
+            Body.linearVelocity = Vector3.zero; Body.angularVelocity = Vector3.zero;
+            IsMoving = false;
         }
 
         /// <summary>Define a velocidade da bola (usado pela tacada).</summary>

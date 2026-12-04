@@ -36,6 +36,7 @@ namespace TacoTorto.Game
         public event Action<int> RoundWon;                    // vencedor da rodada
         public event Action<int> MatchWon;                    // vencedor da partida
         public event Action ShotTaken;
+        public event Action RoundStarted;                     // rack novo (início da partida, rodada ou revanche)
         public event Action Changed;                          // qualquer mudança de placar/fase
 
         MatchManager mm;
@@ -93,6 +94,7 @@ namespace TacoTorto.Game
             Scores[0] = Scores[1] = 0;
             if (firstRound) { RoundWins[0] = RoundWins[1] = 0; Round = 1; CurrentPlayer = 0; }
             mm.RackBalls();
+            RoundStarted?.Invoke();
             BeginTurn(CurrentPlayer);
         }
 
@@ -195,6 +197,7 @@ namespace TacoTorto.Game
             yield return new WaitForSeconds(2.5f);
             Scores[0] = Scores[1] = 0;
             mm.RackBalls();
+            RoundStarted?.Invoke();
             BeginTurn(firstPlayer);
         }
 

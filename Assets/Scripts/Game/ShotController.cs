@@ -162,7 +162,7 @@ namespace TacoTorto.Game
         {
             get
             {
-                if (!Aiming || shooting || mm == null || !mm.CueBall.IsOnTable) return false;
+                if (!Aiming || shooting || mm == null || !mm.CueBall.IsOnTable || PowerUpManager.Busy) return false;
                 if (Time.timeScale == 0f) return false;
                 var tm = TurnManager.Instance;
                 if (tm == null || !tm.IsHumanTurn || tm.Phase != TurnPhase.Waiting) return false;
@@ -176,6 +176,8 @@ namespace TacoTorto.Game
         void Update()
         {
             if (guide != null) guide.Tick(Time.unscaledDeltaTime);
+            // poderes: durante a cinemática da quarta bola e a cegueira não existe linha de mira
+            if (PowerUpManager.HideAim) { if (guide != null && guide.Visible) SetLinesVisible(false); return; }
             if (!CanPlayerAct)
             {
                 // perdeu a permissão no meio do carregamento (pausa, jukebox...): cancela sem atirar
@@ -249,13 +251,26 @@ namespace TacoTorto.Game
             float pull = 0.03f + power01 * maxPull;
             Vector3 ballPos = mm.CueBall.Body.position;
             Vector2 usedSpin = SpinOffset;
+            // poderes (Quarta Bola 50% / Tacada Invertida): o resultado é sorteado UMA vez aqui e vale para esta tacada inteira
+            Vector3 shotDir = dir;
+            var pum = PowerUpManager.Instance;
+            var tmm = TurnManager.Instance;
+            if (pum != null && tmm != null) shotDir = pum.ModifyShot(tmm.CurrentPlayer, dir, ReferenceDirection());
             StartCoroutine(cueStick.Strike(ballPos, dir, pull, 0.04f, () =>
             {
                 FadeLines(); // taco encostou na bola branca: a linha começa a sumir já
-                if (!mm.Shoot(dir, power01, usedSpin)) Debug.LogWarning("[ShotController] Tacada recusada.");
+                if (!mm.Shoot(shotDir, power01, usedSpin)) Debug.LogWarning("[ShotController] Tacada recusada.");
                 Power01 = 0f;
                 SpinOffset = Vector2.zero;
             }, usedSpin));
+        }
+
+        /// <summary>Direção de referência da mira (da branca até a bola mais próxima): a Tacada Invertida espelha o desvio em relação a ela.</summary>
+        public Vector3 ReferenceDirection()
+        {
+            if (mm == null || mm.CueBall == null) return Vector3.right;
+            float a = AngleToNearestBall();
+            return new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
         }
 
         /// <summary>Versão da IA: o taco se posiciona e atira sem input.</summary>

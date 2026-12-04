@@ -32,6 +32,97 @@ namespace TacoTorto.EditorTools
             return "Áudio do jogo gerado.";
         }
 
+
+        [MenuItem("Taco Torto/Game/Generate Missing SFX (partida + power-ups)")]
+        public static string GenerateMissingSfx()
+        {
+            Directory.CreateDirectory("Assets/Audio/SFX");
+            string d = "Assets/Audio/SFX/";
+            if (!File.Exists(d + "sfx_cue_hit.wav")) Save(d + "sfx_cue_hit.wav", CueHit(), 0.92f);
+            if (!File.Exists(d + "sfx_cushion_hit.wav")) Save(d + "sfx_cushion_hit.wav", CushionHit(), 0.85f);
+            if (!File.Exists(d + "sfx_pocket_drop.wav")) Save(d + "sfx_pocket_drop.wav", PocketDrop(), 0.88f);
+            if (!File.Exists(d + "sfx_ze_bump.wav")) Save(d + "sfx_ze_bump.wav", ZeBump(), 0.88f);
+            if (!File.Exists(d + "sfx_powerup_collect.wav")) Save(d + "sfx_powerup_collect.wav", PowerCollect(), 0.85f);
+            if (!File.Exists(d + "sfx_powerup_activate.wav")) Save(d + "sfx_powerup_activate.wav", PowerActivate(), 0.9f);
+            if (!File.Exists(d + "sfx_blind.wav")) Save(d + "sfx_blind.wav", BlindSwell(), 0.85f);
+            if (!File.Exists(d + "sfx_impact.wav")) Save(d + "sfx_impact.wav", Impact(), 0.95f);
+            if (!File.Exists(d + "sfx_notify.wav")) Save(d + "sfx_notify.wav", Notify(), 0.7f);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            return "SFX ausentes gerados.";
+        }
+
+        static float[] PowerCollect()
+        {
+            var b = Buf(0.7f);
+            int[] notes = { 76, 81, 85, 88 };
+            for (int n = 0; n < notes.Length; n++)
+            {
+                int s0 = Mathf.RoundToInt(n * 0.07f * Rate);
+                float f = Hz(notes[n]);
+                for (int i = s0; i < b.Length; i++)
+                {
+                    float t = (i - s0) / (float)Rate;
+                    b[i] += (Mathf.Sin(2f * Mathf.PI * f * t) + 0.3f * Mathf.Sin(2f * Mathf.PI * f * 2f * t)) * Mathf.Exp(-t * 7f) * 0.35f;
+                }
+            }
+            return b;
+        }
+
+        static float[] PowerActivate()
+        {
+            var b = Buf(0.9f);
+            float lp = 0f;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float sweep = Mathf.Sin(2f * Mathf.PI * (180f * t + 900f * t * t) ) * Mathf.Exp(-t * 3.5f) * 0.5f;
+                lp += (Noise() - lp) * 0.08f;
+                float air = lp * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.5f)) * 0.9f * Mathf.Exp(-t * 2f);
+                float chime = Mathf.Sin(2f * Mathf.PI * Hz(88) * t) * Mathf.Exp(-(t - 0.25f > 0 ? t - 0.25f : 0f) * 9f) * (t > 0.25f ? 0.4f : 0f);
+                b[i] = sweep + air + chime;
+            }
+            return b;
+        }
+
+        static float[] BlindSwell()
+        {
+            var b = Buf(1.6f);
+            float lp = 0f;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 1.6f));
+                lp += (Noise() - lp) * 0.03f;
+                b[i] = (Mathf.Sin(2f * Mathf.PI * (70f + 40f * t) * t) * 0.6f + lp * 4f * 0.5f) * env;
+            }
+            return b;
+        }
+
+        static float[] Impact()
+        {
+            var b = Buf(0.7f);
+            float lp = 0f;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                lp += (Noise() - lp) * 0.12f;
+                b[i] = Mathf.Sin(2f * Mathf.PI * 55f * t * (1f + 0.8f * Mathf.Exp(-t * 18f))) * Mathf.Exp(-t * 7f) + lp * Mathf.Exp(-t * 30f) * 0.5f;
+            }
+            return b;
+        }
+
+        static float[] Notify()
+        {
+            var b = Buf(0.35f);
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                b[i] = Mathf.Sin(2f * Mathf.PI * Hz(79) * t) * Mathf.Exp(-t * 14f) * 0.6f + (t > 0.09f ? Mathf.Sin(2f * Mathf.PI * Hz(72) * (t - 0.09f)) * Mathf.Exp(-(t - 0.09f) * 14f) * 0.5f : 0f);
+            }
+            return b;
+        }
+
         static float[] CueHit()
         {
             var b = Buf(0.14f);

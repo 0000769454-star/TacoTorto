@@ -30,6 +30,8 @@ namespace TacoTorto.Game
         public event Action ShotSettled;          // todas as bolas paradas
 
         float stillTimer;
+        readonly List<BallController> extraBalls = new List<BallController>();
+        public bool HasExtraBall => extraBalls.Count > 0;
 
         void Awake()
         {
@@ -50,6 +52,7 @@ namespace TacoTorto.Game
         {
             ShotInProgress = false;
             stillTimer = 0f;
+            RemoveExtraBalls();
             Vector3[] spots = TableLayout.ColoredSpots;
 
             if (cueBall != null)
@@ -63,6 +66,19 @@ namespace TacoTorto.Game
                 coloredBalls[i].SpawnPosition = spots[i];
                 coloredBalls[i].ResetToSpawn();
             }
+        }
+
+        /// <summary>Quarta bola (poder): passa a fazer parte da partida até o fim da rodada.</summary>
+        public void AddExtraBall(BallController b)
+        {
+            if (b == null || coloredBalls.Contains(b)) return;
+            coloredBalls.Add(b); extraBalls.Add(b);
+        }
+
+        void RemoveExtraBalls()
+        {
+            foreach (var b in extraBalls) { coloredBalls.Remove(b); if (b != null) Destroy(b.gameObject); }
+            extraBalls.Clear();
         }
 
         public bool AnyBallMoving()

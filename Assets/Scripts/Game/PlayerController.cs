@@ -231,13 +231,16 @@ namespace TacoTorto.Game
             fpRot = Quaternion.Euler(pitch, yaw, shakeRoll);
         }
 
+        /// <summary>Mãos em primeira pessoa desligadas a pedido (ficaram feias); mude para true para reativar.</summary>
+        public const bool ShowHands = false;
+
         /// <summary>O corpo só aparece na tela quando está inclinado sobre a mesa (mãos e taco); andando, só projeta sombra.</summary>
         void SetBodyShown(bool shown)
         {
             if (bodyRends == null) return;
             var mode = shown ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
             foreach (var r in bodyRends) if (r != null) r.shadowCastingMode = mode;
-            if (handsRend != null) { handsRend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; handsRend.enabled = shown; }
+            if (handsRend != null) { handsRend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; handsRend.enabled = ShowHands && shown; }
         }
 
         // ---------------- dicas ----------------

@@ -1,5 +1,7 @@
 using UnityEngine;
+using System.Collections;
 using UnityEngine.Audio;
+using UnityEngine.SceneManagement;
 
 namespace TacoTorto.Core
 {
@@ -32,6 +34,14 @@ namespace TacoTorto.Core
         public AudioClip backClip;
         public AudioClip whooshClip;
         public AudioClip ballClickClip;
+        [Tooltip("Música ambiente do salão durante a partida (a jukebox abaixa esta música ao tocar).")]
+        public AudioClip gameMusic;
+        public AudioClip powerUpCollectClip;
+        public AudioClip powerUpActivateClip;
+        public AudioClip blindClip;
+        public AudioClip impactClip;
+        public AudioClip notifyClip;
+        public string gameSceneName = "Game";
 
         [SerializeField, Range(0f, 1f)] float musicBaseVolume = 0.55f;
         float duck = 1f;
@@ -49,14 +59,47 @@ namespace TacoTorto.Core
             GameSettings.Changed += Apply;
             Apply();
 
-            if (menuMusic != null) PlayMusic(menuMusic);
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            PlayMusicForScene(SceneManager.GetActiveScene().name, true);
+        }
+
+        void OnSceneLoaded(Scene sc, LoadSceneMode mode) { PlayMusicForScene(sc.name, false); }
+
+        void PlayMusicForScene(string sceneName, bool immediate)
+        {
+            AudioClip want = sceneName == gameSceneName && gameMusic != null ? gameMusic : menuMusic;
+            if (want == null) return;
+            if (immediate) PlayMusic(want); else CrossfadeTo(want, 0.8f);
+        }
+
+        Coroutine fadeRoutine;
+        float musicFade = 1f;
+
+        /// <summary>Troca a música com fade (não reinicia se já for a mesma faixa).</summary>
+        public void CrossfadeTo(AudioClip clip, float seconds)
+        {
+            if (musicSource == null || clip == null) return;
+            if (musicSource.clip == clip && musicSource.isPlaying) return;
+            if (fadeRoutine != null) StopCoroutine(fadeRoutine);
+            fadeRoutine = StartCoroutine(FadeSwap(clip, seconds));
+        }
+
+        IEnumerator FadeSwap(AudioClip clip, float seconds)
+        {
+            float t = 0f;
+            while (t < seconds * 0.5f) { t += Time.unscaledDeltaTime; musicFade = 1f - t / (seconds * 0.5f); Apply(); yield return null; }
+            musicFade = 0f; Apply();
+            musicSource.clip = clip; musicSource.loop = true; musicSource.Play();
+            t = 0f;
+            while (t < seconds * 0.5f) { t += Time.unscaledDeltaTime; musicFade = t / (seconds * 0.5f); Apply(); yield return null; }
+            musicFade = 1f; Apply(); fadeRoutine = null;
         }
 
         void Start() { Apply(); } // o mixer só aceita valores depois do primeiro frame em algumas versões
 
         void OnDestroy()
         {
-            if (Instance == this) GameSettings.Changed -= Apply;
+            if (Instance == this) { GameSettings.Changed -= Apply; SceneManager.sceneLoaded -= OnSceneLoaded; }
         }
 
         void OnApplicationPause(bool paused) { if (paused) GameSettings.Save(); }
@@ -73,13 +116,13 @@ namespace TacoTorto.Core
                 mixer.SetFloat(MasterParam, ToDecibels(GameSettings.Master));
                 mixer.SetFloat(MusicParam, ToDecibels(GameSettings.Music));
                 mixer.SetFloat(SfxParam, ToDecibels(GameSettings.Sfx));
-                if (musicSource != null) musicSource.volume = musicBaseVolume * duck;
+                if (musicSource != null) musicSource.volume = musicBaseVolume * duck * musicFade;
                 if (sfxSource != null) sfxSource.volume = 1f;
             }
             else
             {
                 AudioListener.volume = GameSettings.Master;
-                if (musicSource != null) musicSource.volume = GameSettings.Music * musicBaseVolume * duck;
+                if (musicSource != null) musicSource.volume = GameSettings.Music * musicBaseVolume * duck * musicFade;
                 if (sfxSource != null) sfxSource.volume = GameSettings.Sfx;
             }
         }
@@ -90,6 +133,7 @@ namespace TacoTorto.Core
         public void PlayMusic(AudioClip clip)
         {
             if (musicSource == null || clip == null) return;
+            if (musicSource.clip == clip && musicSource.isPlaying) return;
             musicSource.clip = clip;
             musicSource.loop = true;
             musicSource.Play();
@@ -107,6 +151,11 @@ namespace TacoTorto.Core
         public static void Click() { if (Instance) Instance.PlaySfx(Instance.clickClip, 0.9f, Random.Range(0.97f, 1.03f)); }
         public static void Back() { if (Instance) Instance.PlaySfx(Instance.backClip, 0.8f); }
         public static void Whoosh() { if (Instance) Instance.PlaySfx(Instance.whooshClip, 0.5f); }
+        public static void PowerUpCollect() { if (Instance) Instance.PlaySfx(Instance.powerUpCollectClip, 0.9f); }
+        public static void PowerUpActivate() { if (Instance) Instance.PlaySfx(Instance.powerUpActivateClip, 0.95f); }
+        public static void Blind() { if (Instance) Instance.PlaySfx(Instance.blindClip, 0.9f); }
+        public static void Impact() { if (Instance) Instance.PlaySfx(Instance.impactClip, 1f); }
+        public static void Notify() { if (Instance) Instance.PlaySfx(Instance.notifyClip, 0.7f); }
         public static void BallClick(float volume = 0.5f) { if (Instance) Instance.PlaySfx(Instance.ballClickClip, volume, Random.Range(0.9f, 1.15f)); }
     }
 }

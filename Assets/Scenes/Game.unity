@@ -2248,6 +2248,55 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 162981744}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &171586382
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 171586384}
+  - component: {fileID: 171586383}
+  m_Layer: 0
+  m_Name: GameAudio
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &171586383
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 171586382}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15f3aae3d4fe563439c82b29ff5cdaa8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TacoTorto.Game.GameAudioController
+  cueHitClip: {fileID: 8300000, guid: a5406f8e885bdbd4c81462782c5af868, type: 3}
+  ballHitClip: {fileID: 8300000, guid: a864b89778d9d70429e27166fa270213, type: 3}
+  cushionHitClip: {fileID: 8300000, guid: cd8f965ae5437f446b876058496e2942, type: 3}
+  pocketClip: {fileID: 8300000, guid: 2b617d6a5423ef54c9277d0f44422613, type: 3}
+  zeBumpClip: {fileID: 8300000, guid: 5db99797d79c2a545bb662419fad1bc5, type: 3}
+--- !u!4 &171586384
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 171586382}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &172392710
 GameObject:
   m_ObjectHideFlags: 0
@@ -5317,6 +5366,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TacoTorto.Game.CameraDirector
   cam: {fileID: 330585545}
   transitionTime: 1
+  topFov: 62
 --- !u!1 &332473555
 GameObject:
   m_ObjectHideFlags: 0
@@ -22930,7 +22980,7 @@ PrefabInstance:
     - target: {fileID: 4491678855187373742, guid: 69389b9f6fcc7ea43939eb41234a3555, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
-      objectReference: {fileID: 2100000, guid: 5566ae4ae4d0ef94cacbb6b8a902b28f, type: 2}
+      objectReference: {fileID: 2100000, guid: 5909896aad10fd64fa7e8fac8b001bc8, type: 2}
     - target: {fileID: 4574356465594030694, guid: 69389b9f6fcc7ea43939eb41234a3555, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -36157,6 +36207,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TacoTorto.Game.GameHud
   displayFont: {fileID: 11400000, guid: d89e1a5d951f0ec469903b0f70838110, type: 2}
   bodyFont: {fileID: 11400000, guid: 753da6d70ddeaf948b0bd515d0999c11, type: 2}
+  labelFont: {fileID: 11400000, guid: b6fdda856e1b69d42a95118d9a409d7d, type: 2}
   menuSceneName: MainMenu
 --- !u!114 &2031598753
 MonoBehaviour:
@@ -38012,6 +38063,13 @@ MonoBehaviour:
   backClip: {fileID: 8300000, guid: dc54cfac50cc2c341b8d265692ba68e2, type: 3}
   whooshClip: {fileID: 8300000, guid: 90ade891535d2104487c457621c5a8fa, type: 3}
   ballClickClip: {fileID: 8300000, guid: a864b89778d9d70429e27166fa270213, type: 3}
+  gameMusic: {fileID: 8300000, guid: b85ba54312b12dd48be7519354ff3118, type: 3}
+  powerUpCollectClip: {fileID: 8300000, guid: 3b7693aa1f88111438c9593c13c042c1, type: 3}
+  powerUpActivateClip: {fileID: 8300000, guid: 089c45c51534b904ebba26f3549de196, type: 3}
+  blindClip: {fileID: 8300000, guid: df85612f36e3cc64fb1946de0a3b1e17, type: 3}
+  impactClip: {fileID: 8300000, guid: 4f1d4cdd25e1085448706cbf83d1be0c, type: 3}
+  notifyClip: {fileID: 8300000, guid: 7c3e521466e57714095be5777321878f, type: 3}
+  gameSceneName: Game
   musicBaseVolume: 0.55
 --- !u!4 &2120288353
 Transform:
@@ -38959,3 +39017,4 @@ SceneRoots:
   - {fileID: 337824804}
   - {fileID: 800333273}
   - {fileID: 668597100}
+  - {fileID: 171586384}
