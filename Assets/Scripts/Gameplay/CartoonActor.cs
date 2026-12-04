@@ -26,6 +26,7 @@ namespace TacoTorto.Gameplay
         Vector3 lastPos;
         float phase, moveBlend, strikeT = 1f, stanceBlend, reachBlend, mood, moodTarget, moodUntil;
         bool stance, reach;
+        float popStart = -10f;
         int lastStep;
 
         public static ToonLook LookOf(Kind k)
@@ -91,7 +92,7 @@ namespace TacoTorto.Gameplay
         public void SetReach(bool on) { reach = on; }
         public void SetCueStance(bool on) { stance = on; }
         public void PlayStrike() { strikeT = 0f; }
-        public void Celebrate(bool persistent) { moodTarget = 1f; moodUntil = persistent ? 0f : Time.time + 1.4f; }
+        public void Celebrate(bool persistent) { moodTarget = 1f; moodUntil = persistent ? 0f : Time.time + 1.4f; popStart = Time.time; }
         public void Sulk(bool persistent) { moodTarget = -1f; moodUntil = persistent ? 0f : Time.time + 1.6f; }
         public void ResetMood() { moodTarget = 0f; moodUntil = 0f; }
 
@@ -174,7 +175,7 @@ namespace TacoTorto.Gameplay
             rig.body.localRotation = Quaternion.Euler(16f * stanceBlend + 18f * reachBlend + 10f * sul + Mathf.Sin(phase * 2f) * 2f * moveBlend, 0, 0);
             rig.head.localRotation = Quaternion.Euler(16f * sul - 8f * stanceBlend, 0, Mathf.Sin(t * 1.3f) * 2f);
             model.localPosition = new Vector3(0,
-                Mathf.Abs(Mathf.Sin(phase)) * 0.035f * moveBlend + Mathf.Max(0f, Mathf.Sin(t * 14f)) * 0.12f * cel + Mathf.Sin(t * 2f) * 0.004f, 0);
+                Mathf.Abs(Mathf.Sin(phase)) * 0.035f * moveBlend + Mathf.Max(0f, Mathf.Sin(t * 14f)) * 0.12f * cel + Mathf.Sin(t * 2f) * 0.004f + Mathf.Sin(Mathf.Clamp01((t - popStart) / 0.5f) * Mathf.PI) * 0.22f, 0);
         }
 
         // As mãos seguem o lápis-taco depois que ele foi posicionado no quadro (PencilCue atualiza em Update).

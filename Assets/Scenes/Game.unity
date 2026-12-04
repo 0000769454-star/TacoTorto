@@ -235,7 +235,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1266789}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: 0.796298, z: -0, w: 0.6049046}
   m_LocalPosition: {x: -3.7, y: -0.0032000542, z: 1.03}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -3338,7 +3338,7 @@ Transform:
   m_GameObject: {fileID: 114580871}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -0.33, y: -0.016, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -4249,7 +4249,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -1.7847488, y: 0.985, z: 0.9047487}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 1.0879, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1978671079}
@@ -4267,7 +4267,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TacoTorto.Gameplay.ShoePocket
   mouth: {fileID: 152525083}
-  captureRadius: 0.17
+  captureRadius: 0.075
   index: 1
 --- !u!135 &152525085
 SphereCollider:
@@ -4439,8 +4439,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 165016539}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3, y: -0.0032000542, z: -0.96999997}
+  m_LocalRotation: {x: -0, y: -0.5883658, z: -0, w: 0.8085949}
+  m_LocalPosition: {x: 4.001071, y: -0.0032000542, z: -0.37302023}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -4514,8 +4514,8 @@ Transform:
   m_GameObject: {fileID: 172682900}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.7847488, y: 0.985, z: 0.9047487}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 1.7847, y: 0.985, z: 0.9047487}
+  m_LocalScale: {x: 1, y: 1.0879, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1978671079}
@@ -4533,7 +4533,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TacoTorto.Gameplay.ShoePocket
   mouth: {fileID: 172682901}
-  captureRadius: 0.17
+  captureRadius: 0.075
   index: 0
 --- !u!135 &172682903
 SphereCollider:
@@ -4670,7 +4670,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 181311397}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.031288575, y: 0.44270563, z: -0.015459619, w: 0.89598763}
+  m_LocalRotation: {x: 0.0348995, y: -3.2582055e-11, z: 9.33028e-10, w: 0.99939084}
   m_LocalPosition: {x: 0, y: 0.45, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -5872,8 +5872,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 205658909}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.7, y: 0, z: 1.6}
+  m_LocalRotation: {x: -0, y: 0.796298, z: -0, w: 0.6049046}
+  m_LocalPosition: {x: -3.1508799, y: 0, z: 0.8771369}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -6736,8 +6736,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 240364522}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3, y: 0, z: -0.4}
+  m_LocalRotation: {x: -0, y: -0.58836573, z: -0, w: 0.80859494}
+  m_LocalPosition: {x: 3.4587164, y: 0, z: -0.19765908}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -6960,7 +6960,7 @@ Transform:
   m_GameObject: {fileID: 253148623}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -0.384, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -7000,8 +7000,8 @@ Transform:
   m_GameObject: {fileID: 255656714}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.84, y: 0.935, z: 0}
-  m_LocalScale: {x: 0.16, y: 0.12, z: 1.48}
+  m_LocalPosition: {x: 1.84, y: 0.935, z: -0.0022}
+  m_LocalScale: {x: 0.16, y: 0.12, z: 1.5505244}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 114580873}
@@ -7108,8 +7108,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 256428340}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3, y: 0, z: 1.6}
+  m_LocalRotation: {x: -0, y: -0.81385726, z: -0, w: 0.58106494}
+  m_LocalPosition: {x: 3.4619606, y: 0, z: 1.4418851}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -8468,8 +8468,8 @@ Transform:
   m_GameObject: {fileID: 300923099}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.7847488, y: 0.985, z: -0.9047487}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 1.7847, y: 0.985, z: -0.9047487}
+  m_LocalScale: {x: 1, y: 1.0879, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1978671079}
@@ -8487,7 +8487,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TacoTorto.Gameplay.ShoePocket
   mouth: {fileID: 300923100}
-  captureRadius: 0.17
+  captureRadius: 0.075
   index: 2
 --- !u!135 &300923102
 SphereCollider:
@@ -8898,8 +8898,8 @@ Transform:
   m_GameObject: {fileID: 322208011}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.86, y: 0.935, z: 0.96}
-  m_LocalScale: {x: 1.52, y: 0.12, z: 0.16}
+  m_LocalPosition: {x: -0.8859, y: 0.9338, z: 0.96}
+  m_LocalScale: {x: 1.5926256, y: 0.1176221, z: 0.16}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 114580873}
@@ -9464,7 +9464,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 343278183}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.034210388, y: -0.19761944, z: 0.0069010225, w: 0.9796574}
+  m_LocalRotation: {x: 0.034899496, y: 0, z: 0, w: 0.99939084}
   m_LocalPosition: {x: 0, y: 0.45, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -11279,7 +11279,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 403709092}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: 0.4324469, z: -0, w: 0.9016594}
   m_LocalPosition: {x: -3.7, y: -0.0032000542, z: -2.97}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -14178,7 +14178,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.000000007450581, y: 0.985, z: 0.91499996}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 1.0879, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1978671079}
@@ -14196,7 +14196,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TacoTorto.Gameplay.ShoePocket
   mouth: {fileID: 512092777}
-  captureRadius: 0.17
+  captureRadius: 0.075
   index: 4
 --- !u!135 &512092779
 SphereCollider:
@@ -18457,7 +18457,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 738233760}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.04281798, y: -0.19062741, z: 0.008322973, w: 0.9806929}
+  m_LocalRotation: {x: 0.043619394, y: 0, z: 0, w: 0.99904823}
   m_LocalPosition: {x: 0, y: 0.62, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -20399,7 +20399,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 798611785}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.04281798, y: 0.19062741, z: -0.008322973, w: 0.9806929}
+  m_LocalRotation: {x: 0.043619394, y: 0, z: 0, w: 0.99904823}
   m_LocalPosition: {x: 0, y: 0.62, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -20887,7 +20887,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 825198969}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.04281798, y: -0.19062741, z: 0.008322973, w: 0.9806929}
+  m_LocalRotation: {x: 0.043619394, y: 0, z: 0, w: 0.99904823}
   m_LocalPosition: {x: 0, y: 0.62, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -24422,7 +24422,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.000000007450581, y: 0.985, z: -0.91499996}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 1.0879, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1978671079}
@@ -24440,7 +24440,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TacoTorto.Gameplay.ShoePocket
   mouth: {fileID: 985226114}
-  captureRadius: 0.17
+  captureRadius: 0.075
   index: 5
 --- !u!135 &985226116
 SphereCollider:
@@ -25751,8 +25751,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1036944908}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3, y: -0.0032000542, z: 1.03}
+  m_LocalRotation: {x: -0, y: -0.81385726, z: -0, w: 0.5810649}
+  m_LocalPosition: {x: 4.001071, y: -0.0032000542, z: 1.6269797}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -26205,7 +26205,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1052200595}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.04281798, y: 0.19062741, z: -0.008322973, w: 0.9806929}
+  m_LocalRotation: {x: 0.043619394, y: 0, z: 0, w: 0.99904823}
   m_LocalPosition: {x: 0, y: 0.62, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -27540,7 +27540,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -1.7847488, y: 0.985, z: -0.9047487}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 1.0879, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1978671079}
@@ -27558,7 +27558,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TacoTorto.Gameplay.ShoePocket
   mouth: {fileID: 1117391218}
-  captureRadius: 0.17
+  captureRadius: 0.075
   index: 3
 --- !u!135 &1117391220
 SphereCollider:
@@ -29711,7 +29711,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1208623334}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.04281798, y: 0.19062741, z: -0.008322973, w: 0.9806929}
+  m_LocalRotation: {x: 0.043619394, y: 0, z: 0, w: 0.99904823}
   m_LocalPosition: {x: 0, y: 0.62, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -30178,8 +30178,8 @@ Transform:
   m_GameObject: {fileID: 1231114738}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.86, y: 0.935, z: 0.96}
-  m_LocalScale: {x: 1.52, y: 0.12, z: 0.16}
+  m_LocalPosition: {x: 0.8729, y: 0.935, z: 0.9569}
+  m_LocalScale: {x: 1.5516177, y: 0.12, z: 0.15383685}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 114580873}
@@ -31772,8 +31772,8 @@ Transform:
   m_GameObject: {fileID: 1283218132}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.84, y: 0.935, z: 0}
-  m_LocalScale: {x: 0.16, y: 0.12, z: 1.48}
+  m_LocalPosition: {x: -1.84, y: 0.935, z: 0.0134}
+  m_LocalScale: {x: 0.16, y: 0.12, z: 1.57315}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 114580873}
@@ -32477,7 +32477,7 @@ Transform:
   m_GameObject: {fileID: 1325255930}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -0.384, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -32625,7 +32625,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1329694915}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.031729095, y: -0.41620144, z: 0.014534074, w: 0.9086024}
+  m_LocalRotation: {x: 0.034899496, y: 0, z: 0, w: 0.99939084}
   m_LocalPosition: {x: 0, y: 0.45, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -33434,8 +33434,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1368565340}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3, y: 0, z: -2.4}
+  m_LocalRotation: {x: -0, y: -0.38500357, z: -0, w: 0.92291516}
+  m_LocalPosition: {x: 3.596, y: 0, z: -1.972}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -33662,7 +33662,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1382167988}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: 0.6109041, z: -0, w: 0.7917046}
   m_LocalPosition: {x: -3.7, y: -0.0032000542, z: -0.96999997}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -36281,8 +36281,8 @@ Transform:
   m_GameObject: {fileID: 1517464468}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.86, y: 0.935, z: -0.96}
-  m_LocalScale: {x: 1.52, y: 0.12, z: 0.16}
+  m_LocalPosition: {x: -0.8839, y: 0.9328, z: -0.96}
+  m_LocalScale: {x: 1.5577712, y: 0.11545862, z: 0.16}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 114580873}
@@ -38320,7 +38320,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1639421298}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.03380472, y: 0.24835354, z: -0.008672697, w: 0.9680406}
+  m_LocalRotation: {x: 0.034899496, y: 0, z: 0, w: 0.99939084}
   m_LocalPosition: {x: 0, y: 0.45, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -39386,8 +39386,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1661200374}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.7, y: 0, z: -2.4}
+  m_LocalRotation: {x: -0, y: 0.43244696, z: -0, w: 0.9016594}
+  m_LocalPosition: {x: -3.2554915, y: 0, z: -2.6131918}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -40006,7 +40006,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1700683464}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.04281798, y: -0.19062741, z: 0.008322973, w: 0.9806929}
+  m_LocalRotation: {x: 0.043619394, y: 0, z: 0, w: 0.99904823}
   m_LocalPosition: {x: 0, y: 0.62, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -42453,7 +42453,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1783182983}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.030223848, y: 0.49969542, z: -0.017449748, w: 0.8654978}
+  m_LocalRotation: {x: 0.034899496, y: 0, z: 0, w: 0.99939084}
   m_LocalPosition: {x: 0, y: 0.45, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -47129,8 +47129,8 @@ Transform:
   m_GameObject: {fileID: 1953953076}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.86, y: 0.935, z: -0.96}
-  m_LocalScale: {x: 1.52, y: 0.12, z: 0.16}
+  m_LocalPosition: {x: 0.882, y: 0.9243, z: -0.96}
+  m_LocalScale: {x: 1.5676152, y: 0.09868799, z: 0.16}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 114580873}
@@ -47576,7 +47576,7 @@ Transform:
   m_GameObject: {fileID: 1978671078}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -0.33, y: -0.016000003, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -49723,7 +49723,7 @@ Camera:
     height: 1
   near clip plane: 0.05
   far clip plane: 1000
-  field of view: 50
+  field of view: 62
   orthographic: 0
   orthographic size: 5
   m_Depth: 0
@@ -49749,8 +49749,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2054365199}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.22975297, y: 0, z: 0, w: 0.973249}
-  m_LocalPosition: {x: 0, y: 1.95, z: -2}
+  m_LocalRotation: {x: 0.24100426, y: -0.416371, z: 0.115469895, w: 0.8690333}
+  m_LocalPosition: {x: 4.6, y: 3, z: -3.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -49857,7 +49857,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2058382413}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.030223848, y: -0.49969542, z: 0.017449748, w: 0.8654978}
+  m_LocalRotation: {x: 0.034899496, y: 0, z: 0, w: 0.99939084}
   m_LocalPosition: {x: 0, y: 0.45, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -51146,8 +51146,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2102967528}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3, y: -0.0032000542, z: -2.97}
+  m_LocalRotation: {x: -0, y: -0.3850035, z: -0, w: 0.9229151}
+  m_LocalPosition: {x: 4.001071, y: -0.0032000542, z: -2.3730206}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -51559,8 +51559,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2141850079}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.7, y: 0, z: -0.4}
+  m_LocalRotation: {x: -0, y: 0.61090404, z: -0, w: 0.7917047}
+  m_LocalPosition: {x: -3.1486328, y: 0, z: -0.8254523}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

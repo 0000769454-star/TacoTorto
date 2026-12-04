@@ -9,10 +9,10 @@ namespace TacoTorto.Gameplay
     public class PaperBall : MonoBehaviour
     {
         public const float Radius = 0.055f;
-        public const float MaxSpeed = 8f;
+        public const float MaxSpeed = 12f;
         public const float Mass = 0.08f;          // bolinha de papel: leve e ágil
-        public const float Drag = 0.2f;           // amortecimento linear/angular (iguais: a rolagem continua acoplada)
-        public const float RollDecel = 0.25f;      // resistência de rolamento do quadro, em m/s² (força constante, sem overshoot)
+        public const float Drag = 0.17f;          // amortecimento linear/angular (iguais: a rolagem continua acoplada)
+        public const float RollDecel = 0.2f;      // resistência de rolamento do quadro, em m/s² (força constante, sem overshoot)
         const float StopSpeed = 0.03f, StopSpin = 0.8f;
 
         /// <summary>Distância até parar partindo da velocidade v: v' = -(Drag*v + RollDecel). Usada pela IA para calibrar a força.</summary>
@@ -56,7 +56,7 @@ void Awake()
             Body.angularDamping = Drag;
             Body.interpolation = RigidbodyInterpolation.Interpolate;
             Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            Body.maxAngularVelocity = 180f;   // rolando a 6,5 m/s a bolinha gira ~118 rad/s
+            Body.maxAngularVelocity = 220f;   // rolando a 6,5 m/s a bolinha gira ~118 rad/s
             Body.maxDepenetrationVelocity = 3f;
             Body.solverIterations = 12;
             Body.solverVelocityIterations = 4;
@@ -122,18 +122,29 @@ void FixedUpdate()
 
         IEnumerator CaptureRoutine(Transform mouth)
         {
+            // Cai no buraco: sem puxão para a boca. Mantém só o embalo que já tinha (que morre rápido dentro do tênis),
+            // cai com a gravidade, encolhe um pouco e some dentro do tênis.
             col.enabled = false;
             Body.interpolation = RigidbodyInterpolation.None;
+            Vector3 hv = Body.linearVelocity; hv.y = 0f;
             Body.linearVelocity = Vector3.zero;
             Body.angularVelocity = Vector3.zero;
             Body.isKinematic = true;
-            Vector3 a = transform.position;
-            Vector3 b = mouth.position + Vector3.down * 0.03f;
-            for (float t = 0; t < 1f; t += Time.deltaTime / 0.28f)
+            Vector3 pos = transform.position;
+            Vector3 center = mouth.position;
+            float vy = 0f, floorY = center.y - 0.16f;
+            const float Dur = 0.45f;
+            for (float t = 0f; t < Dur; t += Time.deltaTime)
             {
-                float k = t * t * (3f - 2f * t);
-                transform.position = Vector3.Lerp(a, b, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.05f;
-                transform.localScale = baseScale * (1f - 0.75f * k);
+                float dt = Time.deltaTime;
+                hv *= Mathf.Exp(-22f * dt);
+                vy -= 9.81f * dt;
+                pos += (hv + Vector3.up * vy) * dt;
+                Vector3 off = pos - center; off.y = 0f;
+                if (off.magnitude > 0.06f) { off = off.normalized * 0.06f; pos.x = center.x + off.x; pos.z = center.z + off.z; }
+                if (pos.y < floorY) pos.y = floorY;
+                transform.position = pos;
+                transform.localScale = baseScale * Mathf.Lerp(1f, 0.75f, t / Dur);
                 yield return null;
             }
             gameObject.SetActive(false);

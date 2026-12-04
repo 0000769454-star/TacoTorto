@@ -96,12 +96,12 @@ namespace TacoTorto.Gameplay
                 posThird.y = Mathf.Min(posThird.y, maxY);
             }
 
-            // posição superior: enquadra o quadro inteiro + tênis conforme a proporção da tela
+            // posição superior: bem em cima da mesa, olhando reto para baixo, enquadrando o quadro inteiro + tênis
             float halfW = m.board.halfX + m.board.frameWidth + 0.45f;
             float halfD = m.board.halfZ + m.board.frameWidth + 0.45f;
             float tanV = Mathf.Tan(TopFov * 0.5f * Mathf.Deg2Rad);
             float height = Mathf.Max(halfD, halfW / Mathf.Max(cam.aspect, 0.5f)) / tanV;
-            Vector3 posTop = new Vector3(0f, Mathf.Max(m.board.surfaceY + height, ceilingTop + 0.15f), 0f);   // nunca dentro da laje do teto
+            Vector3 posTop = new Vector3(m.board.Center.x, Mathf.Max(m.board.surfaceY + height, ceilingTop + 0.15f), m.board.Center.z);   // nunca dentro da laje do teto
             Quaternion rotTop = Quaternion.Euler(90f, 0f, 0f);
 
             blend = Mathf.SmoothDamp(blend, mode == Mode.Top ? 1f : 0f, ref blendVel, 0.45f, Mathf.Infinity, dt);
@@ -110,10 +110,13 @@ namespace TacoTorto.Gameplay
             transform.rotation = Quaternion.Slerp(rotThird, rotTop, e);
             cam.fieldOfView = Mathf.Lerp(ThirdFov, TopFov, e);
             // na visão superior o teto some: só projeta sombra (a iluminação da sala continua igual); ao voltar, reaparece
-            SetCeilingHidden(mode == Mode.Top || e > 0.12f);
+            SetCeilingHidden(mode == Mode.Top || e > 0.12f);   // na visão superior o teto some (só projeta sombra)
             foreach (var lr in lampRenderers) if (lr != null) lr.enabled = e <= 0.35f;
         }
     
+
+/// <summary>Escolhe a visão direto (usado pela partida: câmera de cima a cada turno de tacada).</summary>
+        public void SetMode(Mode m) { mode = m; }
 
 /// <summary>Tecla C: alterna entre terceira pessoa e visão superior (a mesma chamada serve para ir e voltar).</summary>
         public void ToggleView()

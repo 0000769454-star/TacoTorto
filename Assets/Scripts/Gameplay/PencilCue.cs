@@ -29,8 +29,8 @@ namespace TacoTorto.Gameplay
         const float Gap = 0.04f;
         float pull;
 
-        public static float PowerToSpeed(float p) => 0.7f + 6.3f * Mathf.Pow(Mathf.Clamp01(p), 1.25f);
-        public static float SpeedToPower(float s) => Mathf.Clamp01(Mathf.Pow(Mathf.Max(0f, s - 0.7f) / 6.3f, 1f / 1.25f));
+        public static float PowerToSpeed(float p) => 1.1f + 9.9f * Mathf.Pow(Mathf.Clamp01(p), 1.1f);
+        public static float SpeedToPower(float s) => Mathf.Clamp01(Mathf.Pow(Mathf.Max(0f, s - 1.1f) / 9.9f, 1f / 1.1f));
 
         static Vector3 Flat(Vector3 v)
         {

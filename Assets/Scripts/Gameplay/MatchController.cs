@@ -172,6 +172,7 @@ void StartRound(bool fresh)
         void BeginPickup()
         {
             phase = MatchPhase.Pickup;
+            if (rig != null) rig.SetMode(GameCameraRig.Mode.Third);   // para ir até a mesa dos lápis
             current = 0;
             pottedThisShot = scratchThisShot = false;
             lostBalls.Clear();
@@ -230,6 +231,7 @@ void BeginTurn(int p)
         {
             current = p;
             phase = MatchPhase.Free;
+            if (rig != null) rig.SetMode(GameCameraRig.Mode.Third);   // a câmera superior só entra quando o jogador aperta E para tacar
             pottedThisShot = scratchThisShot = false;
             lostBalls.Clear();
             playerOne.SetCueStance(false);
@@ -269,7 +271,7 @@ void OnCaptured(PaperBall ball, ShoePocket pocket)
             }
             score[current]++;
             pottedThisShot = true;
-            if (current == 0) { hud.Say(Pick(PotLines)); playerOne.Celebrate(false); }
+            if (current == 0) { hud.Say(Pick(PotLines)); playerOne.Celebrate(false); playerTwo.Sulk(false); }
             else { hud.Say(Pick(OpponentPotLines)); playerTwo.Celebrate(false); playerOne.Sulk(false); }
         }
 

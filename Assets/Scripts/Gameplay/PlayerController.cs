@@ -98,6 +98,7 @@ namespace TacoTorto.Gameplay
                 if (d.magnitude < best) { best = d.magnitude; dir = d; }
             }
             m.EnterAim();
+            if (m.rig != null) m.rig.SetMode(GameCameraRig.Mode.Top);   // E para tacar: a câmera superior entra sozinha
             m.cue.Show(b.cueBall, dir);
             actor.SetCueStance(true);
             chargePhase = 0f;
@@ -145,6 +146,7 @@ namespace TacoTorto.Gameplay
                 charging = false;
                 chargePhase = 0f;
                 m.CancelAim();
+                if (m.rig != null) m.rig.SetMode(GameCameraRig.Mode.Third);   // cancelou a mira: volta para a 3ª pessoa
             }
         }
     }
