@@ -31,6 +31,7 @@ namespace TacoTorto.Gameplay
         public OpponentAI ai;
         public GameCameraRig rig;
         public GameHUD hud;
+        public PowerSystem powers;
 
         public MatchPhase phase { get; private set; }
         public bool paused { get; private set; }
@@ -116,6 +117,7 @@ void Start()
             ShoePocket.BallCaptured += OnCaptured;
             BoardTable.BallLost += OnLost;
             cue.Struck += OnStruck;
+            powers = PowerSystem.Create(this);
 
             StartRound(true);
         }
@@ -145,6 +147,7 @@ void StartRound(bool fresh)
             if (waitRoutine != null) StopCoroutine(waitRoutine);
             if (nextRoutine != null) StopCoroutine(nextRoutine);
             waitRoutine = nextRoutine = null;
+            if (powers != null) powers.ResetAll();
             ai.Stop();
             cue.Hide();
 
@@ -238,6 +241,7 @@ void BeginTurn(int p)
             playerTwo.SetCueStance(false);
             cue.SetPaint(ToonKit.PencilPaint[p]);
             if (human != null) human.TouchInput();
+            if (powers != null) powers.OnTurnBegin(p);
             hud.Banner(vsComputer ? (p == 0 ? "SUA VEZ" : "VEZ DO RIVAL") : "VEZ DO " + NameOf(p));
             if (!IsHumanTurn) ai.Begin();
         }
