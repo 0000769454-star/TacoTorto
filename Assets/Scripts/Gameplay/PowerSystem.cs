@@ -1,8 +1,9 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using TMPro;
 using TacoTorto.Core;
 
 namespace TacoTorto.Gameplay
@@ -67,11 +68,11 @@ namespace TacoTorto.Gameplay
         readonly RaycastHit[] hits = new RaycastHit[16];
 
         // HUD
-        Font font;
+        TMP_FontAsset tmpFont;
         CanvasGroup panelGroup;
         readonly Image[] rowBg = new Image[Count];
-        readonly Text[] rowName = new Text[Count];
-        readonly Text[] rowStatus = new Text[Count];
+        readonly TMP_Text[] rowName = new TMP_Text[Count];
+        readonly TMP_Text[] rowStatus = new TMP_Text[Count];
 
         static readonly Color Wood = new Color(0.40f, 0.24f, 0.12f, 1f);
         static readonly Color Board = new Color(0.09f, 0.20f, 0.16f, 0.94f);
@@ -527,7 +528,7 @@ namespace TacoTorto.Gameplay
         }
 
         // ---------- HUD (painel de poderes, à direita) ----------
-        const float PanelW = 424f, RowH = 66f, RowStep = 72f, HeaderH = 54f, FooterH = 40f;
+        const float PanelW = 440f, RowH = 68f, RowStep = 74f, HeaderH = 58f, FooterH = 44f;
 
         RectTransform BoxRT(string n, Transform parent, Color c, Vector2 anchor, Vector2 pivot, Vector2 size, Vector2 pos)
         {
@@ -544,36 +545,43 @@ namespace TacoTorto.Gameplay
             return rt;
         }
 
-        Text Label(string n, Transform parent, string s, int size, TextAnchor al, Color c, Vector2 anchor, Vector2 size2, Vector2 pos, bool bold = true)
+        TMP_Text Label(string n, Transform parent, string s, int size, TextAnchor al, Color c, Vector2 anchor, Vector2 size2, Vector2 pos, bool bold = true)
         {
-            var go = new GameObject(n, typeof(RectTransform), typeof(Text));
+            var go = new GameObject(n, typeof(RectTransform), typeof(TextMeshProUGUI));
             go.transform.SetParent(parent, false);
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = anchor;
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = size2;
             rt.anchoredPosition = pos;
-            var t = go.GetComponent<Text>();
-            t.font = font;
+            var t = go.GetComponent<TextMeshProUGUI>();
+            t.font = tmpFont;
             t.fontSize = size;
-            t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
-            t.alignment = al;
+            t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+            t.alignment = al == TextAnchor.MiddleLeft ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Midline;
             t.color = c;
             t.text = s;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.richText = false;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.overflowMode = TextOverflowModes.Overflow;
+            t.enableAutoSizing = true;                 // se não couber, encolhe em vez de quebrar linha
+            t.fontSizeMax = size;
+            t.fontSizeMin = Mathf.Max(10, size - 8);
+            t.outlineWidth = 0.14f;                    // contorno escuro fino: contraste com a lousa verde
+            t.outlineColor = new Color32(0, 0, 0, 200);
             t.raycastTarget = false;
             return t;
         }
 
         void BuildHud()
         {
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            tmpFont = TMP_Settings.defaultFontAsset;   // TextMeshPro (SDF): texto nítido em qualquer resolução
             var go = new GameObject("PoderesHUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
             go.transform.SetParent(transform, false);
             var canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 49;   // abaixo da HUD principal (50): pausa e resultado cobrem o painel
+            canvas.pixelPerfect = true; // texto e quadros em pixels inteiros: letras nítidas, sem borrão
             var sc = go.GetComponent<CanvasScaler>();
             sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             sc.referenceResolution = new Vector2(1920, 1080);
@@ -587,7 +595,7 @@ namespace TacoTorto.Gameplay
             Vector2 mid = new Vector2(0.5f, 0.5f);
             var frame = BoxRT("Painel", go.transform, Wood, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(PanelW, panelH), new Vector2(-16f, -10f));
             BoxRT("Lousa", frame, Board, mid, mid, new Vector2(PanelW - 16f, panelH - 16f), Vector2.zero);
-            Label("Titulo", frame, "PODERES", 26, TextAnchor.MiddleCenter, Yellow, new Vector2(0.5f, 1f), new Vector2(PanelW - 40f, 34f), new Vector2(0f, -32f));
+            Label("Titulo", frame, "PODERES", 30, TextAnchor.MiddleCenter, Yellow, new Vector2(0.5f, 1f), new Vector2(PanelW - 40f, 38f), new Vector2(0f, -34f));
 
             for (int i = 0; i < Count; i++)
             {
@@ -596,21 +604,23 @@ namespace TacoTorto.Gameplay
                 rowBg[i] = row.GetComponent<Image>();
 
                 var badge = BoxRT("Tecla", row, Wood, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(44f, 44f), new Vector2(32f, 0f));
-                Label("N", badge, (i + 1).ToString(), 30, TextAnchor.MiddleCenter, Chalk, mid, new Vector2(44f, 44f), Vector2.zero);
+                Label("N", badge, (i + 1).ToString(), 32, TextAnchor.MiddleCenter, Chalk, mid, new Vector2(44f, 44f), Vector2.zero);
 
-                rowName[i] = Label("Nome", row, Names[i], 22, TextAnchor.MiddleLeft, Chalk, new Vector2(0f, 0.5f), new Vector2(230f, 28f), new Vector2(180f, 13f));
-                Label("Desc", row, Descs[i], 15, TextAnchor.MiddleLeft, new Color(Chalk.r, Chalk.g, Chalk.b, 0.7f), new Vector2(0f, 0.5f), new Vector2(230f, 22f), new Vector2(180f, -14f), false);
-                rowStatus[i] = Label("Estado", row, "PRONTO", 16, TextAnchor.MiddleCenter, Chalk, new Vector2(1f, 0.5f), new Vector2(96f, 30f), new Vector2(-54f, 0f));
+                rowName[i] = Label("Nome", row, Names[i], 24, TextAnchor.MiddleLeft, Chalk, new Vector2(0f, 0.5f), new Vector2(236f, 30f), new Vector2(180f, 14f));
+                Label("Desc", row, Descs[i], 18, TextAnchor.MiddleLeft, new Color(Chalk.r, Chalk.g, Chalk.b, 0.92f), new Vector2(0f, 0.5f), new Vector2(236f, 24f), new Vector2(180f, -16f), false);
+                rowStatus[i] = Label("Estado", row, "PRONTO", 20, TextAnchor.MiddleCenter, Chalk, new Vector2(1f, 0.5f), new Vector2(112f, 32f), new Vector2(-62f, 0f));
             }
 
-            Label("Rodape", frame, "Teclas 1-4  •  um poder por turno", 16, TextAnchor.MiddleCenter, new Color(Chalk.r, Chalk.g, Chalk.b, 0.75f), new Vector2(0.5f, 0f), new Vector2(PanelW - 40f, 26f), new Vector2(0f, 26f), false);
+            Label("Rodape", frame, "Teclas 1-4  •  um poder por turno", 18, TextAnchor.MiddleCenter, new Color(Chalk.r, Chalk.g, Chalk.b, 0.92f), new Vector2(0.5f, 0f), new Vector2(PanelW - 40f, 26f), new Vector2(0f, 26f), false);
         }
 
         void UpdateHud()
         {
             if (panelGroup == null) return;
-            bool show = !m.paused && (m.phase == MatchPhase.Free || m.phase == MatchPhase.Aiming || m.phase == MatchPhase.Shooting || m.phase == MatchPhase.Resolving);
-            panelGroup.alpha = Mathf.MoveTowards(panelGroup.alpha, show ? 1f : 0f, Time.unscaledDeltaTime * 6f);
+            // o painel só aparece enquanto o jogador escolhe o poder (andando, fase Free).
+            // Ao apertar E para jogar na mesa (Aiming), tacar e esperar as bolinhas, ele some para não atrapalhar a visão.
+            bool show = !m.paused && m.IsHumanTurn && m.phase == MatchPhase.Free;
+            panelGroup.alpha = Mathf.MoveTowards(panelGroup.alpha, show ? 1f : 0f, Time.unscaledDeltaTime * (show ? 6f : 16f));
             if (panelGroup.alpha <= 0f) return;
 
             int owner = HudOwner;
