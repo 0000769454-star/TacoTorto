@@ -429,7 +429,7 @@ namespace TacoTorto.Gameplay
             ring.SetPositions(ringPts);
         }
 
-        bool NearestHit(Vector3 p, float r, Vector3 dir, float maxDist, out RaycastHit best)
+        bool NearestHit(Vector3 p, float r, Vector3 dir, float maxDist, out RaycastHit best, Rigidbody ignore = null)
         {
             best = default(RaycastHit);
             float bd = float.MaxValue;
@@ -440,6 +440,7 @@ namespace TacoTorto.Gameplay
                 var h = hits[i];
                 if (h.distance <= 0.0001f) continue;                                   // já começava encostado
                 if (h.rigidbody != null && h.rigidbody == cue.Target.Body) continue;   // a própria branca (no ponto de partida)
+                if (ignore != null && h.rigidbody == ignore) continue;                 // a bolinha que está sendo projetada
                 if (h.distance < bd) { bd = h.distance; best = h; found = true; }
             }
             return found;
@@ -511,12 +512,71 @@ namespace TacoTorto.Gameplay
             Vector3 cueV = tangent + n * ((1f - Restitution) * 0.5f * along);
 
             Vector3 a = new Vector3(oc.x, y, oc.z);
-            SetSeg(guacTarget, a, a + n * (0.7f * Mathf.Clamp01(kT)));
+            TraceTarget(a, n, Mathf.Clamp01(kT), other, y);
             if (cueV.sqrMagnitude > 0.0025f)
             {
                 Vector3 b = new Vector3(end.x, y, end.z);
                 SetSeg(guacCue, b, b + cueV.normalized * (0.45f * Mathf.Clamp01(cueV.magnitude)));
             }
+        }
+
+        readonly List<Vector3> tpts = new List<Vector3>();
+
+        /// <summary>Projeta o caminho da bolinha atingida: quica nas bordas e para na caçapa ou em outra bolinha.</summary>
+        void TraceTarget(Vector3 start, Vector3 dir, float power, PaperBall ball, float y)
+        {
+            float R = PaperBall.Radius * 0.96f;
+            float remaining = 0.7f + 2.6f * power;   // tacada mais forte = bolinha vai mais longe
+            tpts.Clear();
+            tpts.Add(start);
+            Vector3 p = new Vector3(start.x, ball.transform.position.y, start.z);
+            for (int b = 0; b <= GuacBounces && remaining > 0.02f; b++)
+            {
+                bool hit = NearestHit(p, R, dir, remaining, out RaycastHit h, ball.Body);
+                float dist = hit ? h.distance : remaining;
+
+                float pk = PocketDistance(p, dir, dist);
+                if (pk >= 0f)
+                {
+                    Vector3 e = p + dir * pk;
+                    tpts.Add(new Vector3(e.x, y, e.z));   // cai no tênis
+                    break;
+                }
+
+                Vector3 end = p + dir * dist;
+                tpts.Add(new Vector3(end.x, y, end.z));
+                if (!hit) break;
+
+                PaperBall o = h.collider.attachedRigidbody != null ? h.collider.attachedRigidbody.GetComponent<PaperBall>() : null;
+                if (o != null) break;                      // bateu em outra bolinha
+
+                remaining -= dist;
+                Vector3 n = h.normal; n.y = 0f;
+                if (n.sqrMagnitude < 0.25f) break;
+                n.Normalize();
+                dir = Vector3.Reflect(dir, n); dir.y = 0f; dir.Normalize();
+                p = end + n * 0.003f;
+            }
+            guacTarget.gameObject.SetActive(true);
+            guacTarget.positionCount = tpts.Count;
+            for (int i = 0; i < tpts.Count; i++) guacTarget.SetPosition(i, tpts[i]);
+        }
+
+        /// <summary>Distância até a caçapa que o trecho p→p+dir*len atravessa (ou -1 se nenhuma).</summary>
+        float PocketDistance(Vector3 p, Vector3 dir, float len)
+        {
+            if (board.pockets == null) return -1f;
+            float best = -1f;
+            foreach (var sp in board.pockets)
+            {
+                if (sp == null || sp.mouth == null) continue;
+                Vector3 m0 = sp.mouth.position; m0.y = p.y;
+                float along = Vector3.Dot(m0 - p, dir);
+                if (along < 0f || along > len + 0.1f) continue;
+                if (SegDist(m0, p, p + dir * len) > 0.14f) continue;
+                if (best < 0f || along < best) best = Mathf.Min(along, len);
+            }
+            return best;
         }
 
         static void SetSeg(LineRenderer l, Vector3 a, Vector3 b)
