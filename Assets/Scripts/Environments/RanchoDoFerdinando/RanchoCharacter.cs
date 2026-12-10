@@ -216,11 +216,24 @@ namespace Rancho
             if (felt == null) return to;
             float k = K;
             Vector2 c = new Vector2(felt.position.x, felt.position.z);
-            Vector2 half = tableHalfSize + Vector2.one * (0.22f * k);
+            // A zona de desvio precisa ficar DENTRO da folga da posicao de tacada (tableMargin),
+            // senao o destino cai dentro dela, o caminho falha e o personagem atravessa a mesa.
+            float clearance = Mathf.Max(0f, Mathf.Min(0.22f * k, tableMargin - 0.02f));
+            Vector2 half = tableHalfSize + Vector2.one * clearance;
             Vector2 a = new Vector2(from.x, from.z);
-            Vector2 b = new Vector2(to.x, to.z);
+            Vector2 goal = new Vector2(to.x, to.z);
 
-            if (InsideRect(a, c, half) || !SegmentHitsRect(a, b, c, half)) return to;
+            // Comecou dentro da zona (ex.: encostado na mesa): sai pela borda mais proxima antes de contornar.
+            if (InsideRect(a, c, half))
+            {
+                Vector2 exit = PushOutside(a, c, half);
+                return new Vector3(exit.x, 0f, exit.y);
+            }
+            // Destino dentro da zona: contorna ate a borda mais proxima dele e so entao entra.
+            Vector2 b = InsideRect(goal, c, half) ? PushOutside(goal, c, half) : goal;
+
+            if (!SegmentHitsRect(a, b, c, half))
+                return Vector2.Distance(a, b) > 0.07f ? new Vector3(b.x, 0f, b.y) : to;
 
             Vector2 ch = half + Vector2.one * (0.14f * k);
             pathNodes[0] = a;
@@ -258,6 +271,16 @@ namespace Rancho
                     return new Vector3(node.x, 0f, node.y);
             }
             return to;
+        }
+
+        // Ponto logo fora da borda mais proxima do retangulo.
+        static Vector2 PushOutside(Vector2 p, Vector2 c, Vector2 half)
+        {
+            if (half.x - Mathf.Abs(p.x - c.x) < half.y - Mathf.Abs(p.y - c.y))
+                p.x = c.x + Mathf.Sign(p.x - c.x) * (half.x + 0.005f);
+            else
+                p.y = c.y + Mathf.Sign(p.y - c.y) * (half.y + 0.005f);
+            return p;
         }
 
         static bool InsideRect(Vector2 p, Vector2 c, Vector2 half)

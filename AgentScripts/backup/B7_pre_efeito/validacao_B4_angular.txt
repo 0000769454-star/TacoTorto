@@ -1,0 +1,46 @@
+VALIDACAO B4 (maxAngularVelocity / rolamento) - 2026-12-03 - Play Mode, fixedDt=0.01, rollingDecel=0.15, linearDamping=0.4, angularDamping=0.6
+Base de comparacao: A2 (teto 50 rad/s) = emulado em memoria na mesma sessao (Body.maxAngularVelocity=50), sem alterar arquivos.
+Backup pre-alteracao: AgentScripts/backup/B4_pre_angular (18 arquivos, hash conferido). B3_estavel_atual nao foi tocado.
+
+ALTERACAO (unica): DungBall.cs -> novo campo public float maxRollingSpeed = 6f; Awake: Body.maxAngularVelocity = maxRollingSpeed / Radius (=209,8 rad/s).
+  O valor serializado 50 no Rigidbody da cena continua la, mas e sobrescrito no Awake. Cena, BilliardGame, CueController, IA, materiais: INALTERADOS.
+
+INVESTIGACAO DO VALOR
+  R=0,0286 m, m=0,17 kg. Rolar puro exige omega=v/R = 35 rad/s por m/s. A bola sai da tacada SEM spin e desliza ate rolar; so alcanca rolamento puro a ~5/7 da velocidade.
+  Teorico maximo (tacada 5,5 m/s): 5/7*5,5/R = 137 rad/s (a estimativa de 192 rad/s da auditoria assumia rolar a 5,5 m/s e estava superdimensionada).
+  Medido (com amortecimentos): rola em v=2,02 m/s para v0=3,5 (omega 70); omega max observado em 12 tacadas aleatorias de 5,5 m/s = 89 rad/s.
+  Teto escolhido = 6 m/s / R = 209,8 rad/s (~1,5x o maximo teorico). Varredura 120/200/300/500: resultados iguais acima de 120 (o teto deixa de ser o fator limitante).
+
+RESULTADOS A2 (teto 50) -> B4 (teto 209,8)
+LIVRE (bola so, sem borda):
+  v0=0,5: para 1,77s -> 1,75s | 0,30 m -> 0,30 m
+  v0=1,0: para 2,77s -> 2,77s | 0,86 m -> 0,86 m | rola em 0,14s nos dois
+  v0=2,0: para 4,02s -> 4,01s | 2,20 m -> 2,20 m | rola em 0,27s nos dois
+  v0=3,5: passa a rolar apos 0,63s/1,55 m a v=1,54 m/s -> 0,46s/1,25 m a v=2,02 m/s | v ao fim de 2,2 m: 1,13 -> 1,50 m/s (+33%)
+  slip medio pos-rolagem: 0,2-0,7% (A2) -> 0,1-0,7% (B4) | omega_y = 0 em todas | y constante (sem trepidacao)
+PhysBase (B4): v0=1 para 2,82s/0,86 m; v0=2 para 4,08s/2,20 m; a(0,12)=0,17/0,18 m/s2; borda e=0,70 (tang. 0,82); frontal alvo 95%; corte meia bola -29 graus/branca 48 graus (= A2)
+PhysA (B4): v0=1 2,76s/0,86 m; v0=2 4,02s/2,20 m (= A2); v0=3 2,88s/2,58 m, v(0,5s)=1,68, v(1s)=1,28 (A2: 3,07s/2,56 m, 1,50, 1,12)
+PhysA2Check (B4): repouso 3s vmax=0 omega=0 deriva=0; toque 0,5/0,8/1,2 m/s todos param de verdade; tacada 5,5 m/s para em 3,71s (A2 3,68s), 4,51 m (A2 4,46), x em [-1,24;1,24], 2 quicadas, omega max 74 rad/s
+COMPLETA (com bordas, mesma condicao A2 -> B4): 3,0 m/s: 3,08s/2,56 m -> 2,92s/2,58 m | 5,5 m/s +x: 3,85s/4,86 m -> 4,00s/4,84 m | 5,5 m/s diagonal: 3,62s/3,77 m -> 3,89s/4,04 m | omega_y max 40,1 nos dois (efeito de borda)
+
+EFEITO COLATERAL MEDIDO (nao corrigido neste bloco): SALTO NA BORDA em tacada reta (+x, mm acima do repouso)
+  v0:        2,5   3,5   4,5   5,5
+  A2 (50):   0,0   0,8   4,2   7,1
+  B4 (210):  0,0   2,0   5,7   14,3
+  Bateria aleatoria 12 tacadas a 5,5 m/s (mesma semente): salto medio 4,9 -> 5,7 mm; MAXIMO 21,1 mm IGUAL nos dois (tacada quase perpendicular a borda longa); 0 bolas fora da mesa, 0 encacapadas, nos dois.
+  Causa provavel: o ponto de contato da bola sobe/desce com omega*R contra a face plana e vertical da borda e o atrito da borda levanta a bola. Pertence ao bloco de bordas.
+  Reversao se for indesejado: restaurar AgentScripts/backup/B4_pre_angular/DungBall.cs.bak sobre DungBall.cs (1 arquivo).
+
+REGRAS (BilliardGame.cs identico a A0/B0-B3 por hash 3F569CD0FB91)
+  ScratchTest: reinicio ok (placar 0x0, 4/4 bolas, personagens em posicao); falta 'Falta! A bola branca caiu (-1)', branca devolvida a (-0,64; 1,09; 0,00), vez passou ao Ferdinando, y=BallY
+  MatchSim: partida completa 46s, 7 turnos, vez mantida ao encacapar, final 1x2 'Ferdinando venceu!', 0 travas. (A2 terminou 2x1 para o jogador: desfecho varia com a fisica e a mira simulada.)
+Console: so ruido de Burst (pipe) e CS0618 de Jukebox.cs:44, ambos pre-existentes; nenhum erro/aviso novo durante os testes.
+
+CRITERIOS: 1 rolagem natural (slip<=0,7%, sem spin vertical espurio) OK | 2 tacadas fracas/medias identicas ao A2 OK | 3 tacadas fortes rolam na velocidade correta OK | 4 sem trepidacao (y estavel) OK | 5 regras intactas OK | 6 console limpo OK | 7 salto de borda: AUMENTOU em >=3,5 m/s (documentado, aceito, sem bola fora da mesa)
+
+LIMITACOES / NAO VERIFICADO
+  - Nao testado visualmente (sem captura de tela do salto nem do rolamento); so numerico.
+  - Tacadas sem spin (cue define so linearVelocity): efeito/topspin/backspin continuam inexistentes (bloco 'efeito').
+  - ChooseShot (IA) continua ignorando rollingDecel e a fase de deslize; a nova fisica aumenta o alcance de tacadas fortes, entao a calibracao da forca da IA fica ainda mais necessaria.
+  - Colisoes bola-bola com spin alto nao foram medidas isoladamente (so no PhysBase C/D, sem spin inicial).
+  - Ferdinando a 324 cm do repouso no GameOver (ja listado como pendente).

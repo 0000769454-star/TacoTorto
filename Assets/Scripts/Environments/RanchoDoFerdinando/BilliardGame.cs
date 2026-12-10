@@ -35,6 +35,12 @@ namespace Rancho
         [Range(0f, 6f)] public float aimErrorDegrees = 1.2f;
         public float thinkTime = 1.1f;
 
+        [Header("Habilidade do ovo")]
+        [Tooltip("A cada N ovos que caem no feltro, um vira uma bola jogavel.")]
+        [Min(1)] public int eggsPerBall = 5;
+        int eggsOnTable;
+        DungBall[] originalBalls;
+
         public enum State { Aiming, Shooting, Resolving, GameOver }
 
         public State Phase { get; private set; } = State.Resolving;
@@ -66,6 +72,7 @@ namespace Rancho
         void Awake()
         {
             Instance = this;
+            if (GetComponent<PauseMenu>() == null) gameObject.AddComponent<PauseMenu>();
 
             // Fisica mais precisa para bolas pequenas e rapidas (so em tempo de execucao).
             Time.fixedDeltaTime = 0.01f;
@@ -76,6 +83,7 @@ namespace Rancho
 
         void Start()
         {
+            originalBalls = objectBalls;
             allBalls.Clear();
             allBalls.Add(cueBall);
             allBalls.AddRange(objectBalls);
@@ -98,6 +106,8 @@ namespace Rancho
             StopAllCoroutines();
             cue.Cancel();
 
+            RemoveExtraBalls();
+            eggsOnTable = 0;
             Scores[0] = Scores[1] = 0;
             Current = 0;
             winnerText = "";
@@ -120,6 +130,79 @@ namespace Rancho
 
             Phase = State.Resolving;
             StartCoroutine(BeginTurnAfter(0.3f));
+        }
+
+        // ------------------------------------------------------------------
+        // Habilidade do ovo: pode virar uma bola a mais na partida
+        // ------------------------------------------------------------------
+        /// <summary>O ponto esta sobre o feltro (e nao nas bordas, que sao mais altas)?</summary>
+        public bool IsOnFelt(Vector3 point)
+        {
+            float top = felt.position.y + felt.lossyScale.y * 0.5f;
+            return InsidePlayfield(point) && Mathf.Abs(point.y - top) < 0.05f;
+        }
+
+public bool TryEggBall(Vector3 point)
+        {
+            if (Phase == State.GameOver) return false;
+
+            // Conta o ovo que caiu no feltro; so o N-esimo (padrao: 5o) vira bola.
+            eggsOnTable++;
+            if (eggsOnTable < eggsPerBall)
+            {
+                ShowMessage("Ovos na mesa: " + eggsOnTable + "/" + eggsPerBall, 1.5f);
+                return false;
+            }
+
+            // Procura um lugar livre no feltro, o mais perto possivel de onde o ovo caiu.
+            float mx = HalfX - 3f * R, mz = HalfZ - 3f * R;
+            for (int ring = 0; ring < 12; ring++)
+                for (int a = 0; a < 8; a++)
+                {
+                    Vector3 off = Quaternion.Euler(0f, a * 45f, 0f) * Vector3.forward * (ring * R * 2.4f);
+                    Vector3 p = BallPos(Mathf.Clamp(point.x + off.x, felt.position.x - mx, felt.position.x + mx),
+                                        Mathf.Clamp(point.z + off.z, felt.position.z - mz, felt.position.z + mz));
+                    bool free = true;
+                    foreach (var b in allBalls)
+                        if (!b.Pocketed && Flat(b.Position - p).magnitude < R * 2.3f) { free = false; break; }
+                    if (!free) continue;
+
+                    AddBall(p);
+                    eggsOnTable = 0;
+                    return true;
+                }
+
+            // Sem espaco livre: mantem o ovo "pendente" para tentar de novo no proximo.
+            eggsOnTable = eggsPerBall - 1;
+            return false;
+        }
+
+        void AddBall(Vector3 position)
+        {
+            var source = originalBalls[Random.Range(0, originalBalls.Length)];
+            var ball = Instantiate(source, source.transform.parent);
+            ball.name = "Bola_Ovo_" + (objectBalls.Length + 1);
+            ball.index = objectBalls.Length + 1;
+            ball.KillY = felt.position.y - 0.5f;
+            ball.Respawn(position);
+
+            var list = new List<DungBall>(objectBalls) { ball };
+            objectBalls = list.ToArray();
+            allBalls.Add(ball);
+            ShowMessage("O ovo virou uma bola!", 2.5f);
+        }
+
+        void RemoveExtraBalls()
+        {
+            if (originalBalls == null) return;
+            foreach (var b in objectBalls)
+                if (b != null && System.Array.IndexOf(originalBalls, b) < 0)
+                {
+                    allBalls.Remove(b);
+                    b.gameObject.SetActive(false);
+                    Destroy(b.gameObject);
+                }
+            objectBalls = originalBalls;
         }
 
         IEnumerator BeginTurnAfter(float delay)
@@ -353,12 +436,86 @@ namespace Rancho
             return false;
         }
 
+        // ------------------------------------------------------------------
+        // Forca da IA: modelo da fisica real da bola (fase de deslize ate rolar, depois
+        // resistencia de rolamento). Ajustado com AgentScripts/Cal.cs; recalibrar se o feltro mudar.
+        // Verificacao: distancia ate parar prevista/medida = 2,15/2,18 m (2 m/s), 3,68/3,66 m (3 m/s), 5,29/5,33 m (4 m/s).
+        // ------------------------------------------------------------------
+        const float SlideDecel = 2.9f;    // m/s2: atrito de deslizamento da bola sem spin no feltro
+        const float BallTransfer = 0.93f; // fracao da componente da velocidade da branca que vai para a bola alvo (medido 0,91-0,95)
+        const float PotMargin = 0.15f;    // folga (m) alem da distancia centro-da-bola ate centro-da-cacapa
+
+        // Simula uma bola saindo da tacada (sem spin) a v0. Devolve a velocidade apos 'dist' metros (0 se parar antes) e a distancia ate parar.
+        static void SimBall(float v0, float dist, float damping, float rollDecel, out float speedAtDist, out float stopDist)
+        {
+            const float dt = 0.01f;
+            float v = v0, w = 0f, x = 0f;
+            bool sliding = true;
+            speedAtDist = -1f;
+            for (int i = 0; i < 3000 && v > 0.035f; i++)
+            {
+                float vPrev = v, xPrev = x;
+                if (sliding)
+                {
+                    v -= SlideDecel * dt;
+                    w += 2.5f * SlideDecel * dt;
+                    if (w >= v) { w = v; sliding = false; }
+                }
+                v -= (damping * v + rollDecel) * dt;
+                if (v <= 0f) { v = 0f; }
+                x += 0.5f * (vPrev + v) * dt;
+                if (speedAtDist < 0f && x >= dist)
+                {
+                    float f = (dist - xPrev) / Mathf.Max(1e-6f, x - xPrev);
+                    speedAtDist = Mathf.Lerp(vPrev, v, f);
+                }
+            }
+            if (speedAtDist < 0f) speedAtDist = 0f;
+            stopDist = x;
+        }
+
+        // Potencia (0-1) para a branca percorrer dCG ate a bola fantasma, empurrar a bola alvo (corte 'cutDeg') e ela alcancar a cacapa a dBP.
+        float ShotPower(float dCG, float dBP, float cutDeg)
+        {
+            float k = cueBall.Body != null ? cueBall.Body.linearDamping : 0.4f;
+            float a = cueBall.rollingDecel;
+            float dummy, stop;
+            const float vMax = 14f;
+
+            // 1) velocidade inicial que a bola alvo precisa para chegar a cacapa
+            float S = dBP + PotMargin;
+            float lo = 0.1f, hi = vMax;
+            for (int i = 0; i < 28; i++)
+            {
+                float mid = 0.5f * (lo + hi);
+                SimBall(mid, 0f, k, a, out dummy, out stop);
+                if (stop >= S) hi = mid; else lo = mid;
+            }
+            float vo = hi;
+
+            // 2) velocidade da branca no impacto (so a componente na linha dos centros passa a bola alvo)
+            float cos = Mathf.Max(0.34f, Mathf.Cos(cutDeg * Mathf.Deg2Rad));
+            float vg = vo / (BallTransfer * cos);
+
+            // 3) velocidade da tacada para a branca chegar ao fantasma com vg
+            lo = 0.1f; hi = vMax;
+            for (int i = 0; i < 28; i++)
+            {
+                float mid = 0.5f * (lo + hi);
+                float sp;
+                SimBall(mid, dCG, k, a, out sp, out stop);
+                if (sp >= vg) hi = mid; else lo = mid;
+            }
+            float v0 = hi;
+            return Mathf.Clamp(v0 / cue.maxSpeed, Mathf.Max(0.12f, cue.minShotPower), 1f);
+        }
+
         void ChooseShot(out float yaw, out float power)
         {
             Vector3 c = cueBall.Position;
             float bestScore = float.MaxValue;
             Vector3 bestDir = Vector3.right;
-            float bestDist = 1f;
+            float bestCut = 0f, bestDCG = 1f, bestDBP = 0.6f;
 
             foreach (var b in objectBalls)
             {
@@ -389,7 +546,7 @@ namespace Rancho
                     {
                         bestScore = score;
                         bestDir = uCG;
-                        bestDist = dCG + dBP;
+                        bestCut = cut; bestDCG = dCG; bestDBP = dBP;
                     }
                 }
             }
@@ -408,7 +565,7 @@ namespace Rancho
                 if (nearest != null)
                 {
                     bestDir = Flat(nearest.Position - c).normalized;
-                    bestDist = nd * 2f;
+                    bestCut = 0f; bestDCG = nd; bestDBP = 0.6f;
                 }
             }
 
@@ -418,9 +575,7 @@ namespace Rancho
 
             yaw = Mathf.Atan2(bestDir.x, bestDir.z) * Mathf.Rad2Deg + err;
 
-            float damping = cueBall.Body != null ? cueBall.Body.linearDamping : 0.7f;
-            float needed = damping * bestDist * 1.6f + 0.8f;
-            power = Mathf.Clamp(needed / cue.maxSpeed, 0.28f, 1f);
+            power = ShotPower(bestDCG, bestDBP, bestCut);
         }
 
         // ------------------------------------------------------------------
@@ -488,7 +643,7 @@ namespace Rancho
             // Bolas restantes
             int left = 0;
             foreach (var b in objectBalls) if (b != null && !b.Pocketed) left++;
-            Label(new Rect(W / 2f - 150f, panel.yMax + 2f, 300f, 22f), "Bolas restantes: " + left, styleSmall, white);
+            Label(new Rect(W / 2f - 150f, panel.yMax + 2f, 300f, 22f), "Bolas restantes: " + left + "   •   Ovos na mesa: " + eggsOnTable + "/" + eggsPerBall, styleSmall, white);
 
             // Mensagem
             if (Time.time < messageUntil && Phase != State.GameOver)
@@ -512,8 +667,8 @@ namespace Rancho
             // Dicas
             if (Phase != State.GameOver)
             {
-                Label(new Rect(W / 2f - 460f, H - 34f, 920f, 24f),
-                    "A/D ou ←/→: mirar   •   Shift: ajuste fino   •   Botão direito + mouse: mirar   •   Segure ESPAÇO ou botão esquerdo: força   •   C: câmera elevada",
+                Label(new Rect(W / 2f - 560f, H - 34f, 1120f, 24f),
+                    "A/D ou ←/→: mirar   •   Shift: ajuste fino   •   Botão direito + mouse: mirar   •   Segure ESPAÇO ou botão esquerdo: força   •   C: câmera elevada   •   Esc: pausa",
                     styleSmall, new Color(1f, 1f, 1f, 0.8f));
             }
 
@@ -524,7 +679,7 @@ namespace Rancho
                 Fill(go, new Color(0.08f, 0.05f, 0.03f, 0.85f));
                 Label(new Rect(go.x, go.y + 20f, go.width, 70f), winnerText, styleBig, gold);
                 Label(new Rect(go.x, go.y + 95f, go.width, 40f), humanName + " " + Scores[0] + "  ×  " + Scores[1] + " " + opponentName, styleMsg, white);
-                Label(new Rect(go.x, go.y + 145f, go.width, 30f), "Pressione R para jogar de novo", styleSmall, white);
+                Label(new Rect(go.x, go.y + 145f, go.width, 30f), "R: jogar de novo   •   M: voltar ao menu", styleSmall, white);
             }
         }
     }

@@ -1,0 +1,7 @@
+LINHA DE BASE FISICA (antes de qualquer alteracao) - PhysBase.cs
+fixedDt=0.01 linDamp=0.7 angDamp=0.6 ballMat din=0.15 est=0.2 bounce=0.8 | borda din=0.1 bounce=0.6 | feltro din=0.2 bounce=0
+A v0=1.0: para em 4.51s, percorre 1.02m | v(0.5s)=0.51 v(1s)=0.36 | rola sem deslizar em 0.16s | a(0.9)=2.50 a(0.6)=0.51 a(0.3)=0.19 a(0.12)=0.07
+A v0=2.0: para em 5.56s, percorre 2.13m | v(0.5s)=1.02 v(1s)=0.72 | rola em 0.29s | a(0.9)=0.61 a(0.6)=0.40 a(0.3)=0.19 a(0.12)=0.07
+B borda perpendicular: e=0.70 | borda 45graus: e=0.70, retencao tangencial 0.74
+C frontal v0=2.0 (antes do choque 1.12): branca retem 13%, alvo recebe 87%
+D corte meia bola: alvo sai a -22deg (teorico 30deg), branca a 48deg

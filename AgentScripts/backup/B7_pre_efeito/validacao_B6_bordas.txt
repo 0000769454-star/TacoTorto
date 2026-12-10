@@ -1,0 +1,18 @@
+VALIDACAO B6 - SALTO DA BOLA NA BORDA  2026-12-03
+ALTERACAO (unica): DungBall.cs -> campo public bool suppressCushionHop = true, preStepY (gravado no FixedUpdate), OnCollisionEnter/Stay -> SuppressCushionHop: em contato lateral com collider sem Rigidbody (normal |y|<=0,5), zera vy se positiva e devolve y ao valor anterior ao passo. Velocidade horizontal e spin nao sao tocados. Materiais, colliders, cena, BilliardGame (ChooseShot, pontuacao, turnos, faltas, reinicio): inalterados.
+Reversao: desmarcar suppressCushionHop ou restaurar AgentScripts/backup/B6_pre_bordas/DungBall.cs.bak.
+
+CAUSA (AgentScripts/Probe.cs, mudancas so em memoria): atrito 0 na borda -> salto 0,0 em todos os casos; spin zerado ate o contato -> 0,0 nas retas (45 graus 5,5: 1,7 mm); contactOffset da borda 2 mm -> sem mudanca (14,3 mm). Logo: atrito da borda + rotacao da bola. Nao foi o contactOffset nem a restituicao.
+Atrito 0 NAO foi adotado: mudaria a retencao tangencial de 0,82 para 0,996.
+
+SALTO (mm), antes -> depois
+  reta v0=2,5/3,5/4,5/5,5: 0,0/2,0/5,7/14,3 -> 0,0/0,0/0,0/0,0 (z=0 e z=0,20)
+  12 aleatorias 5,5 m/s: medio 5,7 -> 0,0 ; maximo 21,1 -> 0,0 ; fora da mesa 0 -> 0 ; encacapadas 0 -> 0 ; omega max 89 -> 90 rad/s
+BORDA: e=0,697 -> 0,697 ; tangencial 45 graus 0,851 (2 m/s) e 0,828 (5,5) iguais; PhysBase e=0,70, tang 0,82.
+Posicao final em tacadas fortes muda alguns cm (reta 4,5: x 0,128 -> 0,160; 45 graus 5,5: (-0,50;-0,14) -> (-0,44;-0,19)).
+FISICA: PhysBase/PhysA/PhysA2Check equivalentes a B4 (frontal 95%, corte -29/48 graus, repouso sem deriva, tacada 5,5: 3,72 s / 4,49 m).
+IA - Trial(24,100): 19/24 na 1a execucao (1 curta, seed 121); A/B na mesma sessao: ligado 20/24 = desligado 20/24, 0 curtas. Trial(60,200): 54/60, 5 curtas, 1 falta, igual ligado e desligado.
+IA - AiMatch(4,240), tacadas/faltas: ligado 23/1, 21/0, 17/0 (1,69 por bola) ; desligado 19/0, 22/1 (1,71). Todas as mesas limpas.
+REGRAS: ScratchTest ok (falta -1, branca devolvida, vez passa). MatchSim 3x0 em 26 s, sem travas; repouso Jogador 59cm no GameOver (nao investigado; o Ferdinando nao tacou nesta execucao).
+
+NAO VERIFICADO: aparencia visual; comportamento das cacapas (nao investigado alem de 0 encacapadas indevidas no HopStress); bola presa/empurrada contra a borda por outra bola; saltos causados por choque entre bolas junto a borda.

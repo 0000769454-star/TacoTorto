@@ -49,6 +49,13 @@ public float mouseSensitivity = 0.12f;
         [Tooltip("Forca minima (0-1) para a tacada sair ao soltar. Evita tacada por clique acidental.")]
         public float minShotPower = 0.12f;
 
+        [Header("Efeito")]
+        [Tooltip("Quanto cada toque em Z (recuo) ou X (topo) muda o efeito.")]
+        public float spinStep = 0.25f;
+        /// <summary>-1 = recuo maximo, 0 = sem efeito, +1 = topo maximo. Volta a 0 a cada vez.</summary>
+        public float Spin { get; private set; }
+        public void SetSpin(float value) => Spin = Mathf.Clamp(value, -1f, 1f);
+
         public event Action ShotFired;
 
         public CueState State { get; private set; } = CueState.Hidden;
@@ -70,6 +77,7 @@ public float mouseSensitivity = 0.12f;
             HumanControl = human;
             Yaw = Mathf.Repeat(yawDegrees, 360f);
             Power = 0f;
+            Spin = 0f;
             charging = false;
             pullBack = restGap;
             
@@ -155,6 +163,12 @@ void ReadInput()
 
             Yaw = Mathf.Repeat(Yaw, 360f);
 
+            if (kb != null)
+            {
+                if (kb.zKey.wasPressedThisFrame) SetSpin(Spin - spinStep);
+                if (kb.xKey.wasPressedThisFrame) SetSpin(Spin + spinStep);
+            }
+
             bool hold = (kb != null && kb.spaceKey.isPressed) || (mouse != null && mouse.leftButton.isPressed);
             if (!hold) armed = true;
             if (hold && (charging || armed))
@@ -203,11 +217,25 @@ void ReadInput()
             PlaceCue();
 
             // A bola sai exatamente na direcao da mira, com velocidade proporcional a forca.
-            Target.Body.linearVelocity = Dir * Mathf.Max(0.3f, p * maxSpeed);
+            float speed = Mathf.Max(0.3f, p * maxSpeed);
+            Target.Body.linearVelocity = Dir * speed;
+            Target.ApplySpin(Spin, Dir, speed);
             ShotFired?.Invoke();
 
             yield return new WaitForSeconds(0.35f);
             Hide();
+        }
+
+        // ---------- HUD ----------
+        void OnGUI()
+        {
+            if (State != CueState.Aiming || !HumanControl || !InputEnabled) return;
+            float s = Screen.height / 720f;
+            Matrix4x4 old = GUI.matrix;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
+            string name = Spin > 0.001f ? "topo " + Mathf.RoundToInt(Spin * 100f) + "%" : Spin < -0.001f ? "recuo " + Mathf.RoundToInt(-Spin * 100f) + "%" : "sem efeito";
+            GUI.Box(new Rect(16f, 720f - 52f, 250f, 36f), "Efeito: " + name + "\nZ recuo  |  X topo");
+            GUI.matrix = old;
         }
 
         // ---------- Visual ----------

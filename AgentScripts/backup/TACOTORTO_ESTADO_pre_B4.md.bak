@@ -1,0 +1,66 @@
+# TACOTORTO - ESTADO DO PROJETO (documento mestre)
+
+> Criado em 2026-12-03 por uma IA que NAO encontrou documento anterior. Tudo abaixo foi VERIFICADO no projeto
+> (leitura via MCP for Unity) ou esta marcado como NAO VERIFICADO. Nao apagar. Atualizar ao fim de cada bloco.
+
+## 1. Regras de continuidade
+- Nao reiniciar nem repetir etapas concluidas e validadas.
+- Divergencia entre este documento e o projeto: preservar arquivos atuais e investigar antes de alterar.
+- Nunca marcar bloco como concluido sem teste registrado aqui.
+- Nao sobrescrever backups B0, B1, B2, B3 (nem A0, A2).
+- Preservar pontuacao, turnos, faltas e reinicio ja validados (BilliardGame.cs).
+
+## 2. Ambiente
+- Projeto: TacoTorto | Unity 6000.6.2f1 | URP (PC_RPAsset)
+- Cena principal do trabalho: Assets/Scenes/Environments/RanchoDoFerdinando/RanchoDoFerdinando.unity (outras: Game.unity, MainMenu.unity)
+- Scripts do Rancho: Assets/Scripts/Environments/RanchoDoFerdinando/ (BilliardGame, CueController, DungBall, Pocket, GameCameraRig, RanchoCharacter, FerdinandoActor, PlayerWalker, Jukebox)
+- Scripts auxiliares de teste/medicao (fora de Assets): AgentScripts/*.cs (PhysBase, PhysA, MatchSim, ScratchTest, etc.)
+
+## 3. Backups existentes (AgentScripts/backup/) - verificados por hash em 2026-12-03
+| Pasta | Conteudo | Observacao |
+|---|---|---|
+| B0_estavel | scripts + cena (02/12 20:47) | RanchoCharacter diferente do atual |
+| B1_ponte | scripts + cena (02/12 20:53) | RanchoCharacter diferente do atual |
+| B2_ciclo_ferdinando | scripts + cena (02/12 20:59) | RanchoCharacter IGUAL ao atual |
+| A0_auditoria | scripts + cena + materiais fisicos + Dynamics/Time (03/12 20:36) | pre-fisica |
+| A2_rolamento | scripts + cena + materiais fisicos (03/12 20:40) | DungBall.cs diferente do atual; materiais fisicos diferentes do atual |
+| B3 | NAO EXISTE | citado pelo usuario como versao estavel; nao encontrado em disco |
+Outros: Backups/RanchoDoFerdinando_20261130_2050, BackupAntesLimpeza/ (cena antiga de sala de aula).
+Nao existe pasta A1.
+
+## 4. Estado real vs backups (hash)
+- Identicos a B0-B2 e A0/A2: BilliardGame, CueController, Pocket, GameCameraRig, FerdinandoActor, PlayerWalker, Jukebox.
+- DIFERENTES de B0-B2: DungBall.cs (rollingDecel, contactOffset), Fisica_Bola/Borda/Feltro, cena .unity.
+- Alteracoes de fisica ja presentes no projeto vivo (vs baseline_fisica.txt): atrito dinamico da bola 0,15->0,05; bounce da bola 0,8->0,93; linearDamping 0,7->0,4; bounce da borda 0,6->0,47; rollingDecel 0->0,15.
+- Conclusao: houve trabalho de rolamento (A2) apos B2. NAO HA registro de validacao dele. Ultimo backup estavel CONFIRMADO: indeterminado (B2 para scripts de personagem; B3 inexistente).
+
+## 5. Estado dos blocos
+| Bloco | Status | Evidencia |
+|---|---|---|
+| Regras (turnos, pontuacao, falta, reinicio) | CONCLUIDO (declarado pelo usuario como validado) | BilliardGame.cs inalterado desde B0 |
+| Personagens / ciclo do Ferdinando / ponte | CONCLUIDO ate B2 (backups existem) | B0, B1, B2; testes nao registrados em texto |
+| Auditoria inicial | CONCLUIDA 2026-12-03 (secao 6) | |
+| Fisica A2 rolamento | EM ANDAMENTO / NAO VALIDADO | alteracoes aplicadas; baseline existe; sem resultado pos-alteracao registrado |
+| Fisica: velocidade angular, IA, bordas/cacapas, efeito | PENDENTE | |
+| Audio de jogo, Jukebox na cena, animais, dialogos | PENDENTE (nao existem) | |
+
+## 6. Auditoria (2026-12-03) - resumo
+- Compilacao sem erros; aviso CS0618 em Jukebox.cs:44; erros de pipe do Burst (ruido de ambiente).
+- Cena: 602 objetos; 4 bolas, 6 cacapas; so primitivas (0 FBX, 0 AnimationClip, 0 Animator).
+- Fisica viva: fixedDt 0,01 (BilliardGame.Awake), solver 12/4, bola 0,17 kg, ContinuousDynamic+Interpolate, maxAngularVelocity 50 rad/s (rolar a 5,5 m/s exigiria ~192), bounce bola-bola 0,93, bola-borda ~0,70, atrito bola-feltro 0,2.
+- Cacapas virtuais (distancia do centro, sem collider); bordas planas continuas.
+- Tacada define so linearVelocity (maxSpeed 5,5): sem spin/efeito.
+- Suspeita (NAO TESTADA): ChooseShot usa so linearDamping e ignora rollingDecel -> forca da IA pode estar descalibrada.
+- Audio: AudioManager existe (vem do menu); zero SFX no Rancho; Jukebox.cs completo mas SEM objeto na cena e sem faixas; so 6 AudioClips no projeto.
+- Animais: inexistentes. Dialogos: inexistentes (so HUD ShowMessage e Toast).
+- Luz: sol + foco de mesa com sombra, 3 pontos; sem lightmaps. TmpCam inativa sobrando na raiz da cena.
+
+## 7. PENDENCIAS DE DECISAO (bloqueiam inicio do proximo bloco)
+1. Definir qual e a versao estavel (B3 inexistente). Opcao: criar B3 a partir do estado atual se o usuario confirmar.
+2. Confirmar se o A2 (rolamento) deve ser validado/mantido ou revertido para A0.
+
+## 8. PROXIMO BLOCO (somente apos item 7)
+Validar A2: rodar PhysBase.cs/PhysA.cs e comparar com baseline_fisica.txt. Depois, nesta ordem: maxAngularVelocity -> calibracao da forca da IA -> bordas/cacapas -> efeito.
+
+## 9. Historico de blocos (acrescentar abaixo; formato: data | bloco | arquivos | testes | backups | status)
+- 2026-12-03 | Auditoria somente leitura + criacao deste documento | TACOTORTO_ESTADO_DO_PROJETO.md (novo) | nenhum teste de jogo | nenhum backup criado | CONCLUIDO

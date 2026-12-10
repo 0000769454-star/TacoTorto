@@ -33,11 +33,15 @@ namespace Rancho
         [Tooltip("Definido pelo PlayerWalker enquanto o jogador anda. Null = desligado.")]
         public Transform walkTarget;
         [HideInInspector] public float walkYaw;
+        [HideInInspector] public float walkPitch = 14f;
         public float walkDistance = 3.0f;
         public float walkHeight = 1.9f;
         public float walkLookHeight = 1.15f;
         public float walkCollisionRadius = 0.25f;
+        [Tooltip("Suavizacao da posicao da camera.")]
         public float walkSmooth = 7f;
+        [Tooltip("Suavizacao da rotacao (alto = camera responde rapido ao mouse).")]
+        public float walkLookSmooth = 30f;
 
         /// <summary>Verdadeiro quando a camera esta na visao elevada (modo Overview, tecla C ou sem bola).</summary>
         public bool IsOverview => mode == Mode.Overview || manualOverview || cue == null || cue.Target == null;
@@ -62,25 +66,28 @@ namespace Rancho
             transform.SetPositionAndRotation(pos, rot);
         }
 
-void LateUpdate()
+        void LateUpdate()
         {
             ComputeTarget(out Vector3 pos, out Quaternion rot);
             float s = walkTarget != null ? walkSmooth : smooth;
+            float sr = walkTarget != null ? walkLookSmooth : smooth;
             float k = 1f - Mathf.Exp(-s * Time.deltaTime);
+            float kr = 1f - Mathf.Exp(-sr * Time.deltaTime);
             transform.position = Vector3.Lerp(transform.position, pos, k);
-            transform.rotation = Quaternion.Slerp(transform.rotation, rot, k);
+            transform.rotation = Quaternion.Slerp(transform.rotation, rot, kr);
         }
 
-void ComputeTarget(out Vector3 pos, out Quaternion rot)
+        void ComputeTarget(out Vector3 pos, out Quaternion rot)
         {
             Vector3 look;
 
             if (walkTarget != null)
             {
-                // Exploracao: 3a pessoa orbitando o jogador, sem atravessar paredes/arvores.
-                Quaternion yaw = Quaternion.Euler(0f, walkYaw, 0f);
+                // Exploracao: 3a pessoa orbitando o jogador (yaw + pitch controlados pelo mouse),
+                // sem atravessar paredes/arvores.
+                Quaternion orbit = Quaternion.Euler(walkPitch, walkYaw, 0f);
                 Vector3 pivot = walkTarget.position + Vector3.up * walkLookHeight;
-                Vector3 desired = pivot - yaw * Vector3.forward * walkDistance + Vector3.up * (walkHeight - walkLookHeight);
+                Vector3 desired = pivot - orbit * Vector3.forward * walkDistance;
                 Vector3 toCam = desired - pivot;
                 float dist = toCam.magnitude;
                 pos = desired;
@@ -96,9 +103,7 @@ void ComputeTarget(out Vector3 pos, out Quaternion rot)
                     }
                     pos = pivot + toCam / dist * best;
                 }
-                look = pivot + yaw * Vector3.forward * 1.5f;
-                Vector3 f2 = look - pos;
-                rot = f2.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(f2, Vector3.up) : Quaternion.identity;
+                rot = orbit;
                 return;
             }
 

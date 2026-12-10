@@ -1,0 +1,29 @@
+VALIDACAO B5 - CALIBRACAO DA FORCA DA IA (ChooseShot)  2026-12-03
+Alteracao: UNICA em BilliardGame.cs (hash 3F569CD0FB91 -> 335CFAE495A4). Removidas 6 linhas (calculo antigo de forca), adicionadas 56 (constantes SlideDecel/BallTransfer/PotMargin, SimBall, ShotPower e 3 variaveis bestCut/bestDCG/bestDBP). Tudo na regiao da ChooseShot (linhas 357-495). Pontuacao, turnos, faltas e reinicio: sem nenhuma linha alterada. Outros 8 scripts e a cena: inalterados (dirty=False).
+Reversao: restaurar AgentScripts/backup/B5_pre_ia/BilliardGame.cs.bak sobre BilliardGame.cs (1 arquivo).
+
+CAUSA (medida com AgentScripts/Cal.cs): a fisica real tem rollingDecel=0,15 e linearDamping=0,4, com fase de deslize (~2,9 m/s2 ate rolar) seguida de rolamento (v' = -(0,4 v + 0,15)). A formula antiga era needed = linearDamping*dist*1,6 + 0,8 (ignorava rollingDecel, deslize, angulo de corte e perda na colisao) e travava o piso em 0,28.
+
+MODELO NOVO: (1) vo = menor velocidade inicial da bola alvo para percorrer dBP + 0,15 m; (2) vg = vo / (0,93 * cos(corte), cos minimo 0,34); (3) v0 = menor tacada para a branca chegar ao fantasma com vg apos dCG; potencia = v0/maxSpeed, limitada a [max(0,12; minShotPower), 1].
+Verificacao do modelo contra a fisica (distancia ate parar, previsto/medido): 2,0 m/s = 2,15/2,18 m; 3,0 m/s = 3,68/3,66 m; 4,0 m/s = 5,29/5,33 m. Transferencia na colisao medida: 0,91-0,95 * cos(corte) (cortes 0 a 30 graus); a 60 graus com tacada de 4 m/s caiu a 0,76.
+
+TESTE ANTES/DEPOIS (Trial.cs; mesmas posicoes por semente, aimError=0, IA escolhendo mira e forca)
+  Conjunto 1 (24 posicoes, sementes 100-123):   ANTES 9/24 encacapam, 13/24 alvo parou CURTO | DEPOIS 20/24, 0/24 curto | faltas 0 -> 0
+  Conjunto 2 (60 posicoes, sementes 200-259, so depois): 53/60 encacapam, 6 curtos, 1 falta
+  Erro intencional da IA (8% de +-3 graus, linha do codigo original) separado por reproducao da sequencia aleatoria:
+    Conjunto 1 sem o erro: ANTES 9/21 (12 curtas) | DEPOIS 20/21 (0 curtas). Unica falha (semente 102): percorreu 1,03x a distancia e passou da cacapa (nao foi falta de forca)
+    Conjunto 2 sem o erro: 52/54. Falhas: semente 202 (alvo a 0,41 m da cacapa; encacapou na reexecucao do diagnostico = caso limitrofe sensivel ao tempo da fisica) e semente 247 (branca raspou numa bola nao prevista a ~0,42 m e caiu = falta)
+  Diagnostico dos 'curtos' do conjunto 2 (Diag3.cs): 5 de 6 tinham exatamente 3,0 graus entre mira executada e planejada (o erro intencional); 3 graus a 0,7-1,3 m desloca a branca 4-7 cm do fantasma e transforma corte de 9-23 graus em 50-70 graus.
+
+PARTIDA SO DO FERDINANDO pelo fluxo real (AiMatch.cs: AITurn -> ChooseShot -> cue.Shoot; vez devolvida ao Ferdinando so no teste): 4/4 mesas limpas, 19 tacadas para 12 bolas (1,58 por bola), 0 faltas.
+REGRAS: ScratchTest (reinicio ok; falta -1, branca devolvida, vez passa) e MatchSim (3x0 'Voce venceu!', 0 travas) sem mudanca. Obs.: no MatchSim o Ferdinando so deu 1 tacada (errou), entao esse teste valida o fluxo, nao a IA; a IA foi validada pelo Trial e pelo AiMatch.
+CONSOLE: so ruido de Burst e CS0618 de Jukebox.cs:44 (pre-existentes); nenhum aviso novo.
+
+LIMITACOES / NAO VERIFICADO
+  - SlideDecel=2,9 e BallTransfer=0,93 sao constantes ajustadas a esta fisica; se Fisica_Feltro/Bola ou rollingDecel mudarem, rodar Cal.cs e reajustar. linearDamping e rollingDecel sao lidos ao vivo da bola.
+  - Tacadas sem spin (a IA tambem; efeito/topspin nao existem ainda).
+  - Cortes >=60 graus com tacada forte transferem menos que o modelo (0,76 medido): a IA ainda pode ficar curta nesses casos raros (escolha so ate 70 graus).
+  - Tolerancia de caminho livre da IA (Blocked usa R*1,9, nao 2R): pode raspar em bola vizinha (semente 247). NAO alterado (fora do escopo de forca).
+  - Testes de bancada rodaram a timeScale 3 (Trial/Diag) e 2 (AiMatch); a deteccao de cacapa no Trial/Diag usa a mesma geometria do jogo (Pocket.Contains) mas e feita pelo teste; no AiMatch/MatchSim e a do proprio jogo.
+  - Nao verificado visualmente (so numerico). Variacao de execucao a execucao da fisica (seed 202 mudou de resultado entre duas execucoes).
+  - Margem PotMargin=0,15 e o piso 0,12 sao escolhas minhas; ajustaveis.

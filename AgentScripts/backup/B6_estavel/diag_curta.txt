@@ -1,0 +1,9 @@
+seed | power v0 | cut(graus) vAlvo(real) | modelo: stopDist(vAlvo) vs dBP | percorreu | resultado | posicoes do alvo/cacapas
+207 | 0,50 2,73 | 47 0,97 | 0,72 vs 1,45 (ang p/ cacapa 2) | 0,82 | nao | tacada branca->alvo dist=0,92 cue speed no contato=1,58 bolas encacapadas=0
+247 | 0,49 2,72 | 67 0,75 | 0,48 vs 0,77 (ang p/ cacapa 10) | 0,43 | nao FALTA | tacada branca->alvo dist=0,42 cue speed no contato=2,22 bolas encacapadas=0
+249 | 0,32 1,76 | 58 0,43 | 0,18 vs 1,57 (ang p/ cacapa 8) | 0,24 | nao | tacada branca->alvo dist=0,77 cue speed no contato=0,88 bolas encacapadas=0
+255 | 0,54 2,96 | 57 0,72 | 0,49 vs 1,16 (ang p/ cacapa 8) | 0,54 | nao | tacada branca->alvo dist=1,35 cue speed no contato=1,53 bolas encacapadas=0
+237 | 0,41 2,23 | 69 0,39 | 0,17 vs 0,79 (ang p/ cacapa 50) | 0,21 | nao | tacada branca->alvo dist=0,78 cue speed no contato=1,25 bolas encacapadas=0
+202 | 0,31 1,69 | 3 0,82 | 0,59 vs 0,41 (ang p/ cacapa 1) | 0,34 | ENCACAPOU | tacada branca->alvo dist=0,73 cue speed no contato=0,87 bolas encacapadas=1
+236 | 0,41 2,24 | 2 1,62 | 1,58 vs 2,13 (ang p/ cacapa 8) | 1,62 | nao | tacada branca->alvo dist=0,42 cue speed no contato=1,72 bolas encacapadas=0
+212 | 0,28 1,56 | 10 0,62 | 0,38 vs 0,20 (ang p/ cacapa 4) | 0,13 | ENCACAPOU | tacada branca->alvo dist=0,88 cue speed no contato=0,68 bolas encacapadas=1

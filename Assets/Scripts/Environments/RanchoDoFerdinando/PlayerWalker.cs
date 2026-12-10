@@ -16,7 +16,7 @@ namespace Rancho
 
     /// <summary>
     /// Controle do jogador humano: na SUA vez, Tab alterna entre mirar e andar pela area.
-    /// Andando: WASD move (relativo a camera), Shift corre, botao direito + mouse (ou Q/E) gira a camera.
+    /// Andando: WASD move (relativo a camera), Shift corre e o MOUSE gira a camera (cursor travado).
     /// Ao voltar para a mira, o personagem caminha ate a posicao atras do taco.
     /// Com a jukebox aberta, exploracao e mira ficam bloqueadas.
     /// </summary>
@@ -37,9 +37,14 @@ namespace Rancho
         public Vector2 areaX = new Vector2(-14f, 14f);
         public Vector2 areaZ = new Vector2(-9f, 12f);
 
-        [Header("Camera ao andar")]
-        public float mouseYawSensitivity = 0.18f;
-        public float keyYawSpeed = 90f;
+        [Header("Camera ao andar (mouse)")]
+        [Tooltip("Graus por pixel de movimento horizontal do mouse.")]
+        public float mouseYawSensitivity = 0.12f;
+        [Tooltip("Graus por pixel de movimento vertical do mouse.")]
+        public float mousePitchSensitivity = 0.10f;
+        public bool invertY = false;
+        public float minPitch = -20f;
+        public float maxPitch = 60f;
 
         public bool Walking { get; private set; }
 
@@ -60,7 +65,7 @@ namespace Rancho
         }
 
         CharacterController cc;
-        float camYaw, vy;
+        float camYaw, camPitch, vy;
         GUIStyle hintStyle, modeStyle;
 
         void Awake()
@@ -79,6 +84,11 @@ namespace Rancho
             if (character == null) character = GetComponent<RanchoCharacter>();
         }
 
+        void OnDisable()
+        {
+            if (Walking) StopWalking();
+        }
+
         bool MyTurn
         {
             get
@@ -89,11 +99,17 @@ namespace Rancho
             }
         }
 
+        static void SetCursorLocked(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+        }
+
         void Update()
         {
             var kb = Keyboard.current;
             bool myTurn = MyTurn;
-            bool locked = Jukebox.IsOpen;
+            bool locked = Jukebox.IsOpen || PauseMenu.IsOpen;
 
             if (!locked && kb != null && kb.tabKey.wasPressedThisFrame && myTurn)
             {
@@ -102,7 +118,12 @@ namespace Rancho
             // Fora da minha vez (ou durante a tacada) a exploracao termina sozinha.
             if (Walking && !myTurn) StopWalking();
 
-            if (Walking && !locked) Move();
+            if (Walking)
+            {
+                // Jukebox aberta = cursor livre para clicar; fechada = cursor travado para a camera.
+                SetCursorLocked(!locked);
+                if (!locked) Move();
+            }
 
             // So libera mira/tacada quando o personagem chegou na posicao de tacada.
             if (cue != null)
@@ -113,13 +134,16 @@ namespace Rancho
         {
             Walking = true;
             camYaw = transform.eulerAngles.y;
+            camPitch = cameraRig != null ? Mathf.Clamp(cameraRig.walkPitch, minPitch, maxPitch) : 14f;
             vy = 0f;
             if (character != null) character.overrideFree = true;
             if (cameraRig != null)
             {
                 cameraRig.walkYaw = camYaw;
+                cameraRig.walkPitch = camPitch;
                 cameraRig.walkTarget = transform;
             }
+            SetCursorLocked(true);
         }
 
         void StopWalking()
@@ -127,6 +151,7 @@ namespace Rancho
             Walking = false;
             if (character != null) character.overrideFree = false;
             if (cameraRig != null) cameraRig.walkTarget = null;
+            SetCursorLocked(false);
         }
 
         void Move()
@@ -135,13 +160,19 @@ namespace Rancho
             var mouse = Mouse.current;
             if (kb == null) return;
 
-            // camera orbital
-            float yawIn = 0f;
-            if (kb.qKey.isPressed) yawIn -= keyYawSpeed * Time.deltaTime;
-            if (kb.eKey.isPressed) yawIn += keyYawSpeed * Time.deltaTime;
-            if (mouse != null && mouse.rightButton.isPressed) yawIn += mouse.delta.ReadValue().x * mouseYawSensitivity;
-            camYaw = Mathf.Repeat(camYaw + yawIn, 360f);
-            if (cameraRig != null) cameraRig.walkYaw = camYaw;
+            // camera orbital controlada pelo mouse (sem precisar de botao)
+            if (mouse != null)
+            {
+                Vector2 d = mouse.delta.ReadValue();
+                camYaw = Mathf.Repeat(camYaw + d.x * mouseYawSensitivity, 360f);
+                float py = invertY ? d.y : -d.y;
+                camPitch = Mathf.Clamp(camPitch + py * mousePitchSensitivity, minPitch, maxPitch);
+            }
+            if (cameraRig != null)
+            {
+                cameraRig.walkYaw = camYaw;
+                cameraRig.walkPitch = camPitch;
+            }
 
             // direcao de movimento relativa a camera
             float h = 0f, v = 0f;
@@ -215,7 +246,7 @@ namespace Rancho
             if (MyTurn && !Jukebox.IsOpen)
             {
                 string text = Walking
-                    ? "WASD: andar  •  Shift: correr\nBotão direito + mouse ou Q/E: girar câmera\nTab: voltar para a mira"
+                    ? "WASD: andar  •  Shift: correr\nMouse: girar a câmera\nTab: voltar para a mira"
                     : (character != null && !character.InPosition
                         ? "Indo para a mesa..."
                         : "Tab: andar pela área");
