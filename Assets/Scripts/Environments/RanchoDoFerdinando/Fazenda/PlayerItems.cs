@@ -37,7 +37,7 @@ namespace Rancho
 
         void Update()
         {
-            if (!walker.Walking || Jukebox.IsOpen) return;
+            if (!walker.Walking || Jukebox.IsOpen || HelpGuide.IsOpen || PauseMenu.IsOpen) return;
             var kb = Keyboard.current;
             var mouse = Mouse.current;
             if (kb != null && kb.fKey.wasPressedThisFrame) Interact();
@@ -224,7 +224,7 @@ namespace Rancho
 
         void OnGUI()
         {
-            if (!walker.Walking || Jukebox.IsOpen) return;
+            if (!walker.Walking || Jukebox.IsOpen || HelpGuide.IsOpen || PauseMenu.IsOpen) return;
             if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
 
             string hint = "";

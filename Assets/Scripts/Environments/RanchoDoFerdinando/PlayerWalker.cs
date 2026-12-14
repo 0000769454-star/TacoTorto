@@ -87,6 +87,7 @@ namespace Rancho
         void OnDisable()
         {
             if (Walking) StopWalking();
+            Cursor.visible = true;
         }
 
         bool MyTurn
@@ -109,7 +110,7 @@ namespace Rancho
         {
             var kb = Keyboard.current;
             bool myTurn = MyTurn;
-            bool locked = Jukebox.IsOpen || PauseMenu.IsOpen;
+            bool locked = Jukebox.IsOpen || PauseMenu.IsOpen || HelpGuide.IsOpen;
 
             if (!locked && kb != null && kb.tabKey.wasPressedThisFrame && myTurn)
             {
@@ -128,6 +129,15 @@ namespace Rancho
             // So libera mira/tacada quando o personagem chegou na posicao de tacada.
             if (cue != null)
                 cue.InputEnabled = myTurn && !locked && !Walking && character != null && character.InPosition;
+
+            // Esconde o cursor (taco do mouse) enquanto o jogador posiciona, mira ou da a tacada:
+            // ele aparecia ao lado do taco do jogo e atrapalhava a linha de mira.
+            if (!Walking)
+            {
+                PlayerMode m = Mode;
+                bool hideCursor = !locked && (m == PlayerMode.Positioning || m == PlayerMode.Aiming || m == PlayerMode.Striking);
+                Cursor.visible = !hideCursor;
+            }
         }
 
         void StartWalking()
@@ -243,20 +253,6 @@ namespace Rancho
             GUI.color = new Color(1f, 0.85f, 0.5f, 1f);
             GUI.Label(new Rect(14f, 10f, 290f, 22f), label, modeStyle);
 
-            if (MyTurn && !Jukebox.IsOpen)
-            {
-                string text = Walking
-                    ? "WASD: andar  •  Shift: correr\nMouse: girar a câmera\nTab: voltar para a mira"
-                    : (character != null && !character.InPosition
-                        ? "Indo para a mesa..."
-                        : "Tab: andar pela área");
-                int lines = Walking ? 3 : 1;
-                float h = 8f + lines * 20f;
-                GUI.color = new Color(0.08f, 0.05f, 0.03f, 0.55f);
-                GUI.DrawTexture(new Rect(8f, 36f, 352f, h), Texture2D.whiteTexture);
-                GUI.color = new Color(1f, 1f, 1f, 0.95f);
-                GUI.Label(new Rect(14f, 38f, 340f, h), text, hintStyle);
-            }
             GUI.color = old;
         }
     }

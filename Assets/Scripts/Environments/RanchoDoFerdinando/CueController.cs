@@ -169,7 +169,7 @@ void ReadInput()
                 if (kb.xKey.wasPressedThisFrame) SetSpin(Spin + spinStep);
             }
 
-            bool hold = (kb != null && kb.spaceKey.isPressed) || (mouse != null && mouse.leftButton.isPressed);
+            bool hold = (kb != null && kb.spaceKey.isPressed) || (mouse != null && mouse.leftButton.isPressed && !HelpGuide.PointerOverUI);
             if (!hold) armed = true;
             if (hold && (charging || armed))
             {
@@ -234,7 +234,7 @@ void ReadInput()
             Matrix4x4 old = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             string name = Spin > 0.001f ? "topo " + Mathf.RoundToInt(Spin * 100f) + "%" : Spin < -0.001f ? "recuo " + Mathf.RoundToInt(-Spin * 100f) + "%" : "sem efeito";
-            GUI.Box(new Rect(16f, 720f - 52f, 250f, 36f), "Efeito: " + name + "\nZ recuo  |  X topo");
+            GUI.Box(new Rect(16f, 720f - 44f, 210f, 28f), "Efeito: " + name);
             GUI.matrix = old;
         }
 

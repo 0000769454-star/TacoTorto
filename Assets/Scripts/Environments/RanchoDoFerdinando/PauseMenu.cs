@@ -16,7 +16,7 @@ namespace Rancho
         [Tooltip("Nome da cena do menu principal (precisa estar nos Build Settings).")]
         public string menuSceneName = "MainMenu";
 
-        bool prevJukebox;
+        bool prevJukebox, prevHelp;
         float prevTimeScale = 1f;
         GUIStyle titleStyle, buttonStyle, hintStyle;
 
@@ -40,13 +40,14 @@ namespace Rancho
                 {
                     if (kb.mKey.wasPressedThisFrame) GoToMenu();
                 }
-                else if (kb.escapeKey.wasPressedThisFrame && !jb && !prevJukebox)
+                else if (kb.escapeKey.wasPressedThisFrame && !jb && !prevJukebox && !HelpGuide.IsOpen && !prevHelp)
                 {
                     // (a jukebox tambem fecha com Esc: ignora esse mesmo toque)
                     if (IsOpen) Close(); else Open();
                 }
             }
             prevJukebox = jb;
+            prevHelp = HelpGuide.IsOpen;
         }
 
         void Open()

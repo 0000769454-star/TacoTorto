@@ -73,6 +73,7 @@ namespace Rancho
         {
             Instance = this;
             if (GetComponent<PauseMenu>() == null) gameObject.AddComponent<PauseMenu>();
+            if (GetComponent<HelpGuide>() == null) gameObject.AddComponent<HelpGuide>();
 
             // Fisica mais precisa para bolas pequenas e rapidas (so em tempo de execucao).
             Time.fixedDeltaTime = 0.01f;
@@ -662,14 +663,6 @@ public bool TryEggBall(Vector3 point)
                 Color fc = Color.Lerp(new Color(0.4f, 0.85f, 0.3f), new Color(0.95f, 0.25f, 0.15f), cue.Power);
                 Fill(new Rect(pb.x, pb.y, pb.width * cue.Power, pb.height), fc);
                 Label(new Rect(pb.x, pb.y - 24f, pb.width, 20f), "FORÇA", styleSmall, white);
-            }
-
-            // Dicas
-            if (Phase != State.GameOver)
-            {
-                Label(new Rect(W / 2f - 560f, H - 34f, 1120f, 24f),
-                    "A/D ou ←/→: mirar   •   Shift: ajuste fino   •   Botão direito + mouse: mirar   •   Segure ESPAÇO ou botão esquerdo: força   •   C: câmera elevada   •   Esc: pausa",
-                    styleSmall, new Color(1f, 1f, 1f, 0.8f));
             }
 
             // Fim de jogo

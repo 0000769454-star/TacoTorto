@@ -129,7 +129,7 @@ namespace Rancho
                         if (kb.downArrowKey.wasPressedThisFrame) ChangeVolume(GameSettings.Music - 0.05f);
                     }
                 }
-                else if (Near && kb[interactKey].wasPressedThisFrame) Open();
+                else if (Near && !HelpGuide.IsOpen && kb[interactKey].wasPressedThisFrame) Open();
             }
 
             // animacao
