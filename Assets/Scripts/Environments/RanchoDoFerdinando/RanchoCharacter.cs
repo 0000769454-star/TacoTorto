@@ -68,6 +68,8 @@ namespace Rancho
         public bool UsingCue { get; private set; }
         /// <summary>Caminhando sozinho para o ponto de espera (vez do outro).</summary>
         public bool Resting { get; private set; }
+        /// <summary>0..1: quanto o corpo esta na postura de tacada (inclinado, bracos no taco).</summary>
+        public float StanceWeight => ikW;
         public float Speed { get; private set; }
 
         CharacterController cc;

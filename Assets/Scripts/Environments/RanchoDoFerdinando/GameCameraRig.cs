@@ -4,8 +4,9 @@ using UnityEngine.InputSystem;
 namespace Rancho
 {
     /// <summary>
-    /// Camera de jogo: segue a mira atras da bola branca (Aim) ou mostra a mesa
-    /// de cima (Overview). A tecla C alterna manualmente a camera elevada.
+    /// Camera de jogo. Por padrao (fixedTableCamera) fica FIXA, centralizada na mesa,
+    /// sem seguir a bola nem a direcao do taco. Desmarque fixedTableCamera para voltar
+    /// ao comportamento antigo (mira atras da bola branca, tecla C alterna a visao elevada).
     /// </summary>
     public class GameCameraRig : MonoBehaviour
     {
@@ -14,6 +15,10 @@ namespace Rancho
         public Mode mode = Mode.Aim;
         public CueController cue;
         public Transform felt;
+
+        [Header("Camera fixa")]
+        [Tooltip("Mantem a camera parada e centralizada na mesa (ignora mira e tecla C).")]
+        public bool fixedTableCamera = true;
 
         [Header("Camera de mira")]
         public float aimBack = 0.95f;
@@ -43,8 +48,8 @@ namespace Rancho
         [Tooltip("Suavizacao da rotacao (alto = camera responde rapido ao mouse).")]
         public float walkLookSmooth = 30f;
 
-        /// <summary>Verdadeiro quando a camera esta na visao elevada (modo Overview, tecla C ou sem bola).</summary>
-        public bool IsOverview => mode == Mode.Overview || manualOverview || cue == null || cue.Target == null;
+        /// <summary>Verdadeiro quando a camera esta na visao elevada (camera fixa, modo Overview, tecla C ou sem bola).</summary>
+        public bool IsOverview => fixedTableCamera || mode == Mode.Overview || manualOverview || cue == null || cue.Target == null;
         /// <summary>Verdadeiro quando a camera de exploracao esta ativa.</summary>
         public bool IsExploring => walkTarget != null;
 
@@ -56,6 +61,7 @@ namespace Rancho
 
         void Update()
         {
+            if (fixedTableCamera) return;
             var kb = Keyboard.current;
             if (kb != null && kb.cKey.wasPressedThisFrame) manualOverview = !manualOverview;
         }
@@ -66,9 +72,23 @@ namespace Rancho
             transform.SetPositionAndRotation(pos, rot);
         }
 
+        void Start()
+        {
+            // Camera fixa: ja nasce centralizada na mesa, sem deslizar de outra posicao.
+            if (fixedTableCamera && walkTarget == null) Snap();
+        }
+
         void LateUpdate()
         {
             ComputeTarget(out Vector3 pos, out Quaternion rot);
+
+            // Camera fixa na mesa: posicao e rotacao exatas, sem deriva.
+            if (fixedTableCamera && walkTarget == null)
+            {
+                transform.SetPositionAndRotation(pos, rot);
+                return;
+            }
+
             float s = walkTarget != null ? walkSmooth : smooth;
             float sr = walkTarget != null ? walkLookSmooth : smooth;
             float k = 1f - Mathf.Exp(-s * Time.deltaTime);
