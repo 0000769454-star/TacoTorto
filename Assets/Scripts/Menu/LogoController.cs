@@ -103,12 +103,6 @@ namespace TacoTorto.Menu
             }
         }
 
-        static float EaseOutBack(float x)
-        {
-            const float c1 = 1.9f, c3 = c1 + 1f;
-            return 1f + c3 * Mathf.Pow(x - 1f, 3f) + c1 * Mathf.Pow(x - 1f, 2f);
-        }
-
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
@@ -120,11 +114,13 @@ namespace TacoTorto.Menu
             for (int i = 0; i < letters.Length; i++)
             {
                 float e = letterEntrance[i];
-                float s = e <= 0f ? 0f : EaseOutBack(e);
+                float s = e <= 0f ? 0f : Mathf.Lerp(0.94f, 1f, Mathf.SmoothStep(0f, 1f, e));
+                var g = letters[i].GetComponent<UnityEngine.UI.Graphic>();
+                if (g != null) g.canvasRenderer.SetAlpha(Mathf.SmoothStep(0f, 1f, e));
                 letters[i].localScale = baseScale[i] * s;
 
-                float drop = (1f - Mathf.Clamp01(e * 1.4f)) * 220f;
-                float spin = (1f - e) * (i % 2 == 0 ? 25f : -25f);
+                float drop = (1f - Mathf.Clamp01(e * 1.4f)) * 26f;
+                float spin = (1f - e) * (i == letters.Length - 2 ? 22f : 0f);
                 float wob = introDone ? Mathf.Sin(time * 0.9f + i * 0.8f) * idleWobbleDegrees : 0f;
                 float bob = introDone ? Mathf.Sin(time * 1.1f + i * 0.6f) * idleBobPixels : 0f;
                 letters[i].anchoredPosition = basePos[i] + new Vector2(0f, drop + bob);

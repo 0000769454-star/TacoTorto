@@ -6,7 +6,7 @@ using TacoTorto.Core;
 
 namespace TacoTorto.Game
 {
-    public enum PlayerState { Roam, Cutscene, Aim }
+    public enum PlayerState { Roam, Cutscene, Aim, Seated }
 
     /// <summary>
     /// O jogador em primeira pessoa: anda devagar pelo salão (WASD, SHIFT = passinhos), olha com o mouse,
@@ -34,6 +34,11 @@ namespace TacoTorto.Game
         public StylizedHumanoid Body => body;
         public Vector3 EyePosition => transform.position + Vector3.up * eyeHeight;
         public Vector3 LookForward => Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward;
+
+        /// <summary>true enquanto a câmera está sentando ou levantando.</summary>
+        public bool SitTransition { get; private set; }
+        public Vector3 ViewPosition => fpInit ? fpPos : EyePosition;
+        Vector3 standPos, seatEye; float seatYaw;
 
         CharacterController cc;
         float yaw, pitch, bobPhase, moveSpeed, vy, bodyYaw;
@@ -123,6 +128,7 @@ namespace TacoTorto.Game
 
             var kb = Keyboard.current;
             if (kb == null) return;
+            if (State == PlayerState.Seated) { UpdateSeated(kb, Mouse.current); return; }
             if (kb.qKey.wasPressedThisFrame && !Jukebox.IsOpen) ToggleAim();
             if (kb.cKey.wasPressedThisFrame && !Jukebox.IsOpen) ToggleTopView();
             if (State == PlayerState.Roam)
@@ -166,7 +172,8 @@ namespace TacoTorto.Game
             if (State == PlayerState.Aim) UpdateAimBody(dt);
             bumpCamShake = Mathf.MoveTowards(bumpCamShake, 0f, dt * 2.5f);
             // a câmera de primeira pessoa acompanha o jogador andando e também a caminhada até a mesa (a de mira é do CameraDirector)
-            if (State != PlayerState.Aim) UpdateFirstPersonCam(dt);
+            if (State == PlayerState.Seated) { if (!SitTransition) { fpPos = seatEye; fpRot = Quaternion.Euler(pitch, yaw, 0f); } }
+            else if (State != PlayerState.Aim) UpdateFirstPersonCam(dt);
 
             Vector3 d = transform.position - lastPos; d.y = 0f;
             lastPos = transform.position;
@@ -174,7 +181,7 @@ namespace TacoTorto.Game
             if (inst > 6f) inst = 0f; // teleporte
             moveSpeed = Mathf.Lerp(moveSpeed, inst, 1f - Mathf.Exp(-14f * dt));
 
-            bool walking = State != PlayerState.Aim && moveSpeed > 0.08f;
+            bool walking = State != PlayerState.Aim && State != PlayerState.Seated && moveSpeed > 0.08f;
             if (walking) bobPhase += moveSpeed * dt * 4.5f;
             int step = Mathf.FloorToInt(bobPhase / Mathf.PI);
             if (step != lastStep) { lastStep = step; if (walking) PlayStep(); }
@@ -248,6 +255,7 @@ namespace TacoTorto.Game
         {
             var hud = GameHud.Instance;
             if (hud == null) return;
+            if (State == PlayerState.Seated) { hud.SetHint("MOUSE  olhar    E  levantar    F  interagir    ESC  pausa", true); return; }
             bool mine = tm != null && tm.IsHumanTurn;
             if (State == PlayerState.Aim)
                 hud.SetHint("BOTÃO DIREITO  mirar    BOTÃO ESQUERDO  força e tacada    SETAS  efeito    SHIFT  ajuste fino    C  visão de cima    Q  andar    ESC  pausa", true);
@@ -262,7 +270,7 @@ namespace TacoTorto.Game
         {
             if (tm.IsCpuTurn)
             {
-                if (State != PlayerState.Roam) ForceRoam();
+                if (State == PlayerState.Aim || State == PlayerState.Cutscene) ForceRoam();
                 SetHint();
             }
         }
@@ -280,6 +288,9 @@ namespace TacoTorto.Game
             if (CameraDirector.TopViewWanted && State == PlayerState.Roam) ToggleAim();
             SetHint();
         }
+
+        /// <summary>Mesma ação da tecla Q (ponto de interação da mesa).</summary>
+        public void GoToTable() { if (State == PlayerState.Roam) ToggleAim(); }
 
         void ToggleAim()
         {
@@ -300,6 +311,7 @@ namespace TacoTorto.Game
 
         void ForceRoam()
         {
+            SitTransition = false; if (body != null) body.seated = false;
             if (seq != null) { StopCoroutine(seq); seq = null; }
             if (body != null) { body.bend = 0f; body.ReleaseHand(0); body.ReleaseHand(1); }
             EnterRoam();
@@ -317,7 +329,84 @@ namespace TacoTorto.Game
         }
 
         // ---------------- sequências ----------------
-        public void BeginShotSequence(Action onReady) { StartSeq(ShotSequence(onReady)); }
+        public void BeginShotSequence(Action onReady)
+        {
+            // sentado, no bar ou com uma janela aberta: o jogador não é arrastado para a mesa; vai quando quiser (Q)
+            if (State == PlayerState.Seated || UiOpen)
+            {
+                if (ShotController.Instance != null) ShotController.Instance.SuspendAiming();
+                if (GameHud.Instance != null) GameHud.Instance.Banner("SUA VEZ\nQ  para ir à mesa", TacoTorto.UI.PremiumUI.BrassLight, 2.4f);
+                return;
+            }
+            StartSeq(ShotSequence(onReady));
+        }
+
+        // ---------------- sentar ----------------
+        /// <summary>Senta no assento: seat = ponto no chão sob o assento, height = altura do assento, facing = para onde a pessoa fica virada.</summary>
+        public void Sit(Vector3 seat, float height, float facing)
+        {
+            if (State != PlayerState.Roam || SitTransition) return;
+            State = PlayerState.Seated; SitTransition = true;
+            standPos = transform.position; seatYaw = facing;
+            Vector3 fwd = Quaternion.Euler(0f, facing, 0f) * Vector3.forward;
+            seatEye = new Vector3(seat.x, height + 0.72f, seat.z) + fwd * 0.04f;
+            cc.enabled = false; vel = Vector3.zero;
+            if (body != null) body.seated = true;
+            transform.position = new Vector3(seat.x, 0f, seat.z);
+            transform.rotation = Quaternion.Euler(0f, facing, 0f); bodyYaw = facing;
+            lastPos = transform.position;
+            SetHint();
+            StartSeq(SitMove(fpPos, seatEye + fwd * 0.42f + Vector3.up * 0.34f, seatEye, facing, 1.25f, null));
+        }
+
+        public void StandUp(Action after = null)
+        {
+            if (State != PlayerState.Seated || SitTransition) return;
+            SitTransition = true;
+            Vector3 fwd = Quaternion.Euler(0f, seatYaw, 0f) * Vector3.forward;
+            Vector3 end = standPos + Vector3.up * eyeHeight;
+            StartSeq(SitMove(seatEye, seatEye + fwd * 0.42f + Vector3.up * 0.34f, end, yaw, 1.0f, () =>
+            {
+                if (body != null) body.seated = false;
+                transform.position = standPos; lastPos = standPos;
+                transform.rotation = Quaternion.Euler(0f, yaw, 0f); bodyYaw = yaw;
+                State = PlayerState.Roam; cc.enabled = true;
+                SetHint();
+                after?.Invoke();
+            }));
+        }
+
+        IEnumerator SitMove(Vector3 from, Vector3 mid, Vector3 to, float endYaw, float seconds, Action done)
+        {
+            float y0 = yaw, p0 = pitch, t = 0f;
+            while (t < 1f)
+            {
+                t += Time.deltaTime / seconds;
+                float k = Smooth(t);
+                fpPos = Vector3.Lerp(Vector3.Lerp(from, mid, k), Vector3.Lerp(mid, to, k), k);
+                yaw = Mathf.LerpAngle(y0, endYaw, k);
+                pitch = Mathf.Lerp(p0, 10f, k) + Mathf.Sin(k * Mathf.PI) * 9f;
+                fpRot = Quaternion.Euler(pitch, yaw, 0f);
+                yield return null;
+            }
+            fpPos = to; pitch = 10f; SitTransition = false; seq = null;
+            done?.Invoke();
+        }
+
+        void UpdateSeated(Keyboard kb, Mouse ms)
+        {
+            if (SitTransition) return;
+            if (ms != null)
+            {
+                Vector2 d = ms.delta.ReadValue();
+                float rel = Mathf.Clamp(Mathf.DeltaAngle(seatYaw, yaw) + d.x * lookSensitivity, -125f, 125f);
+                yaw = seatYaw + rel;
+                pitch = Mathf.Clamp(pitch - d.y * lookSensitivity, -40f, 50f);
+            }
+            // Q: levanta e vai direto para a mesa
+            if (kb.qKey.wasPressedThisFrame && tm != null && tm.IsHumanTurn && tm.Phase == TurnPhase.Waiting && shots != null)
+                StandUp(() => BeginShotSequence(shots.BeginAiming));
+        }
 
         static float Smooth(float x) { return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(x)); }
 

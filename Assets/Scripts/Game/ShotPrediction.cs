@@ -45,40 +45,52 @@ namespace TacoTorto.Game
     {
         static readonly List<float> profDist = new List<float>(512);
         static readonly List<float> profSpeed = new List<float>(512);
+        static readonly List<float> profRoll = new List<float>(512);
+        // atrito de deslizamento bola x feltro (média dos materiais 0,2 e 0,3) x gravidade, e desvio na tabela por efeito lateral (medido no SpinSelfTest)
+        const float SlideAccel = 2.45f, SideKick = 0.317f;
         static readonly RaycastHit[] hitBuf = new RaycastHit[32];
 
         // ------------------------------------------------------------------ velocidade x distância
 
         /// <summary>Simula a mesma desaceleração do BallController: distância percorrida e velocidade a cada passo de física.</summary>
-        static void Profile(BallController b, float v0, float maxDist)
+        static void Profile(BallController b, float v0, float maxDist) => Profile(b, v0, v0, maxDist);
+
+        /// <summary>roll0 = velocidade da superfície da bola (rotação x raio) na direção do movimento; v0 = rolamento natural.</summary>
+        static void Profile(BallController b, float v0, float roll0, float maxDist)
         {
-            profDist.Clear(); profSpeed.Clear();
+            profDist.Clear(); profSpeed.Clear(); profRoll.Clear();
             float dt = Time.fixedDeltaTime;
             float k = b.LinearDamping, a = b.RollingDeceleration, stop = b.StopSpeed;
-            float s = 0f, v = v0;
-            profDist.Add(0f); profSpeed.Add(v);
+            float s = 0f, v = v0, w = roll0;
+            profDist.Add(0f); profSpeed.Add(v); profRoll.Add(w);
             for (int i = 0; i < 6000 && v >= stop && s < maxDist; i++)
             {
                 s += v * dt;
                 v *= Mathf.Max(0f, 1f - k * dt);
                 v = Mathf.Max(0f, v - a * dt);
-                profDist.Add(s); profSpeed.Add(v);
+                // enquanto patina, o atrito leva velocidade e rotação uma à outra (é o que faz a seguidinha e a puxadinha)
+                float slip = w - v;
+                if (Mathf.Abs(slip) > 0.03f) { float dv = Mathf.Sign(slip) * Mathf.Min(SlideAccel * dt, Mathf.Abs(slip) / 3.5f); v += dv; w -= 2.5f * dv; }
+                else w = v;
+                profDist.Add(s); profSpeed.Add(v); profRoll.Add(w);
             }
         }
 
-        static float SpeedAt(float dist)
+        static float SpeedAt(float dist) => At(profSpeed, dist);
+
+        static float At(List<float> values, float dist)
         {
             int n = profDist.Count;
-            if (dist <= 0f) return profSpeed[0];
+            if (dist <= 0f) return values[0];
             for (int i = 1; i < n; i++)
             {
                 if (profDist[i] >= dist)
                 {
                     float span = Mathf.Max(1e-6f, profDist[i] - profDist[i - 1]);
-                    return Mathf.Lerp(profSpeed[i - 1], profSpeed[i], (dist - profDist[i - 1]) / span);
+                    return Mathf.Lerp(values[i - 1], values[i], (dist - profDist[i - 1]) / span);
                 }
             }
-            return profSpeed[n - 1];
+            return values[n - 1];
         }
 
         /// <summary>Distância total que uma bola lançada com v0 percorre até parar (limitada a maxDist).</summary>
@@ -179,7 +191,7 @@ namespace TacoTorto.Game
         /// traços da bola alvo e da branca depois do choque. power01 define a velocidade (e portanto o alcance físico).
         /// </summary>
         public static void Predict(MatchManager mm, Vector3 origin, Vector3 dir, float power01, float maxLen, int maxBounces,
-                                   float objLen, float defLen, ShotPath res)
+                                   float objLen, float defLen, ShotPath res, Vector2 spin = default)
         {
             res.Clear();
             var cueBall = mm.CueBall;
@@ -191,6 +203,8 @@ namespace TacoTorto.Game
             dir.Normalize();
 
             float v = Mathf.Lerp(0.4f, mm.MaxShotSpeed, Mathf.Clamp01(power01));
+            float sy = Mathf.Clamp(spin.y, -1f, 1f), side = Mathf.Clamp(spin.x, -1f, 1f);
+            float roll = v * (1f + sy * (sy >= 0f ? BallController.FollowGain : BallController.DrawGain));
             float budget = maxLen;
             Vector3 pos = origin;
             var cueMat = cueBall.GetComponent<Collider>() != null ? cueBall.GetComponent<Collider>().sharedMaterial : null;
@@ -198,7 +212,8 @@ namespace TacoTorto.Game
 
             for (int leg = 0; leg <= maxBounces && budget > 0.005f; leg++)
             {
-                float range = Range(cueBall, v, budget);
+                Profile(cueBall, v, roll, budget);
+                float range = Mathf.Min(budget, profDist[profDist.Count - 1]);
                 float castLen = Mathf.Min(range, budget);
 
                 BallController hitBall; Vector3 n; Collider hitCol;
@@ -224,7 +239,7 @@ namespace TacoTorto.Game
                     return;
                 }
 
-                float vHit = SpeedAt(hd);
+                float vHit = SpeedAt(hd), rollHit = At(profRoll, hd);
                 Vector3 hitPos = pos + dir * hd;
                 res.cue.Add(hitPos);
                 res.cueLength += hd;
@@ -232,7 +247,7 @@ namespace TacoTorto.Game
 
                 if (hitBall != null)
                 {
-                    PredictBallHit(mm, cueBall, hitBall, hitPos, dir, vHit, objLen, defLen, res);
+                    PredictBallHit(mm, cueBall, hitBall, hitPos, dir, vHit, rollHit, objLen, defLen, res);
                     return;
                 }
 
@@ -243,8 +258,14 @@ namespace TacoTorto.Game
                 Vector3 vn = Vector3.Dot(vel, n) * n;
                 Vector3 nv = (vel - vn) - vn * e;
                 nv.y = 0f;
+                // efeito lateral: empurra a saída para o lado do ponto de impacto (direita/esquerda de quem taca)
+                Vector3 right = Vector3.Cross(Vector3.up, dir);
+                Vector3 tang = right - Vector3.Dot(right, n) * n;
+                if (tang.sqrMagnitude > 1e-4f) nv += tang.normalized * (side * SideKick * vn.magnitude * e);
+                side *= 0.5f;
                 if (nv.magnitude < cueBall.StopSpeed) { res.cueFades = false; return; }
                 v = nv.magnitude;
+                roll = At(profRoll, hd) * Vector3.Dot(dir, nv / v); // a rotação não muda de eixo na borda
                 dir = nv / v;
                 pos = hitPos + n * 0.001f;
                 res.bounces++;
@@ -253,7 +274,7 @@ namespace TacoTorto.Game
             res.cueFades = true;
         }
 
-        static void PredictBallHit(MatchManager mm, BallController cueBall, BallController target, Vector3 ghost, Vector3 dir, float vHit,
+        static void PredictBallHit(MatchManager mm, BallController cueBall, BallController target, Vector3 ghost, Vector3 dir, float vHit, float rollHit,
                                    float objLen, float defLen, ShotPath res)
         {
             float R = res.radius;
@@ -271,6 +292,9 @@ namespace TacoTorto.Game
             float u = Mathf.Max(0f, Vector3.Dot(vel, n));
             Vector3 objVel = n * (u * (1f + e) * 0.5f);
             Vector3 cueVel = vel - n * u + n * (u * (1f - e) * 0.5f);
+
+            // depois do choque a branca ainda gira: o rolamento final é 5/7 da velocidade + 2/7 da rotação que sobrou
+            cueVel = cueVel * (5f / 7f) + dir * (rollHit * (2f / 7f));
 
             Trace(target, tp, objVel, objLen, cueBall.Body, target.Body, res.objectPath, out res.objectPocket);
             Trace(cueBall, ghost, cueVel, defLen, target.Body, cueBall.Body, res.deflectPath, out PocketInfo ignored);

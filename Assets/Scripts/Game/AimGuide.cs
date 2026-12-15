@@ -4,8 +4,10 @@ using UnityEngine;
 namespace TacoTorto.Game
 {
     /// <summary>
-    /// Desenha a previsão da tacada (ShotPath) como traços neon vermelhos finos, deitados sobre o feltro em coordenadas de MUNDO
-    /// (LineRenderer com alinhamento TransformZ: a fita acompanha a perspectiva da câmera e a geometria da mesa).
+    /// Desenha a previsão da tacada (ShotPath) como fios finos deitados sobre o feltro em coordenadas de MUNDO
+    /// (LineRenderer com alinhamento TransformZ: a fita acompanha a perspectiva da câmera e a geometria da mesa):
+    /// marfim para a branca, azul-gelo para a bola alvo, tracejado para o desvio e latão no anel da caçapa.
+    /// A transparência é ajustável (GameSettings.AimOpacity). Só desenha: não entra em nenhum cálculo de física.
     /// Linha principal = trajeto da bola branca (com reflexões); bola fantasma no choque; traço curto da bola alvo e da branca depois do
     /// choque; anel na caçapa quando a bola vai cair.
     /// </summary>
@@ -30,19 +32,29 @@ namespace TacoTorto.Game
         public bool Fading { get { return fadeT >= 0f; } }
         public LineRenderer Main { get { return main; } }
 
-        public AimGuide(Transform parent, Material mat)
+        static readonly Color Ivory = new Color(0.97f, 0.94f, 0.86f, 1f);
+        static readonly Color Ice = new Color(0.66f, 0.89f, 1f, 1f);
+        static readonly Color Brass = new Color(0.93f, 0.76f, 0.42f, 1f);
+        static readonly int OpacityId = Shader.PropertyToID("_TT_AimOpacity");
+
+        public AimGuide(Transform parent, Material fallback)
         {
-            if (mat == null)
+            var sh = Resources.Load<Shader>("Club/TT_AimLine");
+            System.Func<string, Color, float, float, float, Material> make = (name, color, core, dash, flow) =>
             {
-                var sh = Shader.Find("TacoTorto/NeonLine");
-                if (sh != null) mat = new Material(sh) { name = "mat_aim_runtime" };
-            }
-            main = Make(parent, "MiraLinha", mat, false, 24);
-            objLine = Make(parent, "MiraAlvo", mat, false, 4);
-            defLine = Make(parent, "MiraBrancaDepois", mat, false, 4);
-            ghostRing = Make(parent, "MiraBolaFantasma", mat, true, 0);
-            pocketRing = Make(parent, "MiraCacapa", mat, true, 0);
-            objPocketRing = Make(parent, "MiraCacapaAlvo", mat, true, 0);
+                if (sh == null) return fallback;
+                var m = new Material(sh) { name = name };
+                m.SetColor("_Color", color); m.SetFloat("_Core", core); m.SetFloat("_Dash", dash); m.SetFloat("_Flow", flow);
+                return m;
+            };
+            var ring = make("mat_mira_anel", Ivory, 0.45f, 0f, 0f);
+            var pocket = make("mat_mira_cacapa", Brass, 0.5f, 0f, 0f);
+            main = Make(parent, "MiraLinha", make("mat_mira", Ivory, 0.42f, 0f, 1f), false, 24);
+            objLine = Make(parent, "MiraAlvo", make("mat_mira_alvo", Ice, 0.45f, 0f, 0f), false, 4);
+            defLine = Make(parent, "MiraBrancaDepois", make("mat_mira_desvio", Ivory, 0.45f, 0.045f, 0f), false, 4);
+            ghostRing = Make(parent, "MiraBolaFantasma", ring, true, 0);
+            pocketRing = Make(parent, "MiraCacapa", pocket, true, 0);
+            objPocketRing = Make(parent, "MiraCacapaAlvo", pocket, true, 0);
             ghostRing.positionCount = 32; pocketRing.positionCount = 40; objPocketRing.positionCount = 40;
             SetVisible(false);
         }
@@ -57,7 +69,7 @@ namespace TacoTorto.Game
             lr.useWorldSpace = true;
             lr.loop = loop;
             lr.alignment = LineAlignment.TransformZ;
-            lr.textureMode = LineTextureMode.Stretch;
+            lr.textureMode = LineTextureMode.Tile;
             lr.numCapVertices = loop ? 0 : 4;
             lr.numCornerVertices = 4;
             lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -113,6 +125,8 @@ namespace TacoTorto.Game
         {
             Visible = true; fadeT = -1f; if (fadeApplied) ApplyFade(1f);
             float y = TableLayout.FeltY + LineLift;
+            Shader.SetGlobalFloat(OpacityId, TacoTorto.Core.GameSettings.AimOpacity);
+            width *= 0.62f;
 
             // trajeto da bola branca: cheio até o choque; some suavemente quando termina por alcance
             float total = Mathf.Max(0.01f, p.cueLength);
@@ -124,9 +138,9 @@ namespace TacoTorto.Game
             bool hit = p.hitsBall && p.cue.Count > 0;
             if (hit)
             {
-                Circle(ghostRing, p.ghost, p.radius, y, width * 0.55f, 0.85f);
-                Fill(objLine, p.objectPath, y, width * 0.8f, 0.9f, 0f, 0.35f);
-                Fill(defLine, p.deflectPath, y, width * 0.6f, 0.55f, 0f, 0.3f);
+                Circle(ghostRing, p.ghost, p.radius, y, width * 0.75f, 0.95f);
+                Fill(objLine, p.objectPath, y, width * 1.1f, 1f, 0f, 0.6f);
+                Fill(defLine, p.deflectPath, y, width * 0.85f, 0.75f, 0f, 0.5f);
             }
             else { ghostRing.enabled = false; objLine.enabled = false; defLine.enabled = false; }
 

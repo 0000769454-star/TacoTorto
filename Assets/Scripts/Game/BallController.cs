@@ -59,6 +59,11 @@ namespace TacoTorto.Game
             }
         }
 
+        /// <summary>Ganhos do efeito (ponto de impacto -1..1 -> rotação em relação ao rolamento natural).</summary>
+        public const float FollowGain = 1.15f, DrawGain = 2.95f, SideGain = 0.7f;
+        /// <summary>Deslizamento (m/s) entre a bola e o feltro acima do qual ela ainda tem efeito para gastar.</summary>
+        const float SpinHoldSlip = 0.12f;
+
         Collider col;
         static int nextSerial;
         int serial;
@@ -128,10 +133,17 @@ namespace TacoTorto.Game
             }
 
             Vector3 v = Body.linearVelocity;
+            // a bola nunca deve saltar (o atrito entre bolas girando empurra para cima): descarta velocidade vertical positiva,
+            // inclusive quando ela está só girando no lugar
+            if (v.y > 0f) { v.y = 0f; Body.linearVelocity = v; }
             Vector3 flat = new Vector3(v.x, 0f, v.z);
             float speed = flat.magnitude;
 
-            if (speed < stopSpeed)
+            // rotação que ainda vai virar movimento (avanço/retorno): enquanto ela "patina" no feltro a bola NÃO está parada,
+            // mesmo que o choque tenha zerado a velocidade. Rolando normalmente este valor é ~0 e nada muda.
+            Vector3 w = Body.angularVelocity;
+            float slip = (flat + Vector3.Cross(w, Vector3.down * TableLayout.BallRadius)).magnitude;
+            if (speed < stopSpeed && slip < SpinHoldSlip)
             {
                 if (v.sqrMagnitude > 0f || Body.angularVelocity.sqrMagnitude > 0f)
                 {
@@ -143,6 +155,7 @@ namespace TacoTorto.Game
             }
 
             IsMoving = true;
+            if (speed < 1e-4f) return; // girando no lugar: o atrito do feltro acelera a bola no próximo passo
             float newSpeed = Mathf.Max(0f, speed - rollingDeceleration * Time.fixedDeltaTime);
             // a bola nunca deve saltar: descarta velocidade vertical positiva
             Body.linearVelocity = flat * (newSpeed / speed) + new Vector3(0f, Mathf.Min(v.y, 0f), 0f);
@@ -201,8 +214,9 @@ namespace TacoTorto.Game
             // rolamento natural + efeito aplicado pelo ponto de impacto na bola branca
             Vector3 rollAxis = Vector3.Cross(Vector3.up, d);
             float baseOmega = speed / TableLayout.BallRadius;
-            float followFactor = 1f + Mathf.Clamp(spinOffset.y, -1f, 1f) * 1.15f; // +1 = seguidinha, -1 = puxadinha
-            float sideSpin = Mathf.Clamp(spinOffset.x, -1f, 1f) * baseOmega * 0.7f;
+            float sy = Mathf.Clamp(spinOffset.y, -1f, 1f), sx = Mathf.Clamp(spinOffset.x, -1f, 1f);
+            float followFactor = 1f + sy * (sy >= 0f ? FollowGain : DrawGain); // centro = rolamento natural; + = seguidinha; - = puxadinha (gira para trás)
+            float sideSpin = -sx * baseOmega * SideGain; // bater à direita do centro faz a bola girar para a direita (horário visto de cima)
             Body.angularVelocity = rollAxis * (baseOmega * followFactor) + Vector3.up * sideSpin;
             IsMoving = true;
         }

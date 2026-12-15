@@ -54,7 +54,9 @@ namespace TacoTorto.Game
         public float MinPower => minPower;
         /// <summary>Ponto de impacto na bola branca (-1..1): x = efeito lateral, y = top/draw.</summary>
         public Vector2 SpinOffset { get; private set; }
-        public Vector3 AimDirection => new Vector3(Mathf.Cos(aimAngle), 0f, Mathf.Sin(aimAngle));
+        /// <summary>Balanço externo da mira em radianos (embriaguez do clube). A linha e a tacada usam a mesma direção.</summary>
+        public static System.Func<float> AimSway;
+        public Vector3 AimDirection { get { float a = aimAngle + (AimSway != null ? AimSway() : 0f); return new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); } }
         public CueStick Cue => cueStick;
         public bool Shooting => shooting;
         /// <summary>Última previsão calculada (para testes e depuração).</summary>
@@ -290,14 +292,14 @@ namespace TacoTorto.Game
         public ShotPath Predict(Vector3 origin, Vector3 dir, float power01, ShotPath into = null)
         {
             var res = into ?? new ShotPath();
-            ShotPrediction.Predict(mm != null ? mm : MatchManager.Instance, origin, dir, power01, previewLength, previewBounces, objectPathLength, deflectPathLength, res);
+            ShotPrediction.Predict(mm != null ? mm : MatchManager.Instance, origin, dir, power01, previewLength, previewBounces, objectPathLength, deflectPathLength, res, SpinOffset);
             return res;
         }
 
         void Refresh()
         {
             if (mm == null || !mm.CueBall.IsOnTable) { SetLinesVisible(false); return; }
-            ShotPrediction.Predict(mm, mm.CueBall.Body.position, AimDirection, PreviewPower, previewLength, previewBounces, objectPathLength, deflectPathLength, path);
+            ShotPrediction.Predict(mm, mm.CueBall.Body.position, AimDirection, PreviewPower, previewLength, previewBounces, objectPathLength, deflectPathLength, path, SpinOffset);
             guide.Draw(path, lineThickness);
         }
     }

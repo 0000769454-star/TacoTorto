@@ -24,7 +24,7 @@ namespace TacoTorto.Menu
             bool ready = definition.available && Application.CanStreamedLevelBeLoaded(definition.sceneName);
             badge.text = ready ? "DISPONÍVEL" : "EM BREVE";
             if (badgeBackground != null)
-                badgeBackground.color = ready ? new Color(0.2f, 0.5f, 0.3f, 1f) : new Color(0.35f, 0.27f, 0.15f, 1f);
+                badgeBackground.color = ready ? new Color(0.16f, 0.33f, 0.25f, 1f) : new Color(0.24f, 0.18f, 0.12f, 1f);
             button.onClick.AddListener(OnClick);
         }
 

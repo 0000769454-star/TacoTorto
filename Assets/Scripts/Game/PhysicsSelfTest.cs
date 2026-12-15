@@ -56,7 +56,7 @@ namespace TacoTorto.Game
             for (int i = 0; i < all.Count; i++)
             {
                 var b = all[i];
-                if (b == null || !b.gameObject.activeInHierarchy || !b.IsOnTable) continue;
+                if (b == null || !b.gameObject.activeInHierarchy || !b.IsOnTable || b.Dropping) continue; // queda proposital da Quarta Bola não é salto
                 Vector3 p = b.Body.position;
                 var p2 = new Vector2(p.x, p.z);
                 bool near = TableGeometry.NearMouth(p2, 0f);

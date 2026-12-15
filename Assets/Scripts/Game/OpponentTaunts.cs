@@ -57,6 +57,7 @@ namespace TacoTorto.Game
             if (!tm.IsHumanTurn || tm.CurrentPlayer != 0) return;
             var shots = ShotController.Instance;
             if (shots != null && shots.Charging) return;
+            if (TacoTorto.Club.ClubUI.AnyOpen) return; // no cardápio/preparo do bar a contagem de paciência espera
 
             waited += Time.deltaTime;
             if (waited < nextAt) return;

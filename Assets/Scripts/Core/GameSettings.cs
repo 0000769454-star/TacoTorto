@@ -14,12 +14,16 @@ namespace TacoTorto.Core
         const string KeyFx = "tt.volume.sfx";
         const string KeyQuality = "tt.quality";
         const string KeyFullscreen = "tt.fullscreen";
+        const string KeyAimOpacity = "tt.aim.opacity";
 
         static bool loaded;
 
         public static float Master { get; private set; } = 0.9f;
         public static float Music { get; private set; } = 0.7f;
         public static float Sfx { get; private set; } = 0.9f;
+        /// <summary>Opacidade da linha de mira (0.15 a 1).</summary>
+        public static float AimOpacity { get { if (aimOpacity < 0f) aimOpacity = PlayerPrefs.GetFloat(KeyAimOpacity, 0.85f); return aimOpacity; } }
+        static float aimOpacity = -1f;
         public static int Quality { get; private set; }
         public static bool Fullscreen { get; private set; }
         /// <summary>O jogo é exclusivamente em primeira pessoa: a terceira pessoa foi removida.</summary>
@@ -44,6 +48,8 @@ namespace TacoTorto.Core
         public static void SetMaster(float v) { Master = Mathf.Clamp01(v); PlayerPrefs.SetFloat(KeyMaster, Master); Changed?.Invoke(); }
         public static void SetMusic(float v) { Music = Mathf.Clamp01(v); PlayerPrefs.SetFloat(KeyMusic, Music); Changed?.Invoke(); }
         public static void SetSfx(float v) { Sfx = Mathf.Clamp01(v); PlayerPrefs.SetFloat(KeyFx, Sfx); Changed?.Invoke(); }
+
+        public static void SetAimOpacity(float v) { aimOpacity = Mathf.Clamp(v, 0.15f, 1f); PlayerPrefs.SetFloat(KeyAimOpacity, aimOpacity); Changed?.Invoke(); }
 
         public static void SetQuality(int level)
         {

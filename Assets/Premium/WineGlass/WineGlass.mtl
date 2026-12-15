@@ -1,0 +1,5 @@
+newmtl Glass
+Kd 0.95 0.97 0.98
+d 0.1
+newmtl Wine
+Kd 0.29 0.02 0.07

@@ -1,5 +1,6 @@
 using System.Collections;
 using TMPro;
+using TacoTorto.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,16 +12,16 @@ namespace TacoTorto.Game
     /// </summary>
     public class PowerUpHud : MonoBehaviour
     {
-        static readonly Color Cream = new Color(0.96f, 0.91f, 0.80f, 1f);
-        static readonly Color Gold = new Color(1f, 0.78f, 0.35f, 1f);
+        static readonly Color Cream = PremiumUI.Cream;
+        static readonly Color Gold = PremiumUI.Brass;
 
         public static Color ColorOf(PowerUpType t)
         {
             switch (t)
             {
-                case PowerUpType.FourthBall: return new Color(0.15f, 1f, 0.75f);
-                case PowerUpType.Blindness: return new Color(1f, 0.25f, 0.85f);
-                default: return new Color(1f, 0.6f, 0.15f);
+                case PowerUpType.FourthBall: return new Color(0.36f, 0.78f, 0.60f);  // esmeralda
+                case PowerUpType.Blindness: return new Color(0.85f, 0.38f, 0.45f); // granada
+                default: return new Color(0.93f, 0.68f, 0.32f);                         // âmbar
             }
         }
 
@@ -181,9 +182,11 @@ namespace TacoTorto.Game
 
             slot = Rect("Slot", root, new Vector2(0, 0), new Vector2(140, 190), new Vector2(124, 124));
             slotGroup = slot.gameObject.AddComponent<CanvasGroup>(); slotGroup.alpha = 0f; slotGroup.blocksRaycasts = false; slotGroup.interactable = false;
-            slotBg = Img(slot, "Fundo", sprCircle, new Color(0.06f, 0.04f, 0.035f, 0.88f), Vector2.zero, new Vector2(124, 124));
+            Img(slot, "Sombra", PremiumUI.Sprite("shadow"), new Color(0f, 0f, 0f, 0.7f), Vector2.zero, new Vector2(190, 190));
+            slotBg = Img(slot, "Fundo", sprCircle, new Color(0.10f, 0.066f, 0.048f, 0.97f), Vector2.zero, new Vector2(122, 122));
             iconImg = Img(slot, "Icone", icons[0], Color.white, Vector2.zero, new Vector2(82, 82));
-            slotRing = Img(slot, "Aro", sprRing, Gold, Vector2.zero, new Vector2(124, 124));
+            Img(slot, "AroLatao", PremiumUI.Sprite("ring"), PremiumUI.Brass, Vector2.zero, new Vector2(136, 136));
+            slotRing = Img(slot, "Aro", PremiumUI.Sprite("ring"), Gold, Vector2.zero, new Vector2(108, 108));
             ringPulse = Rect("Pulso", slot, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(124, 124));
             pulseImg = ringPulse.gameObject.AddComponent<Image>(); pulseImg.sprite = sprRing; pulseImg.color = new Color(1, 1, 1, 0); pulseImg.raycastTarget = false;
             nameLabel = Label("Nome", slot, 20, true, new Vector2(62, -136), new Vector2(300, 26), TextAlignmentOptions.Center);
@@ -192,13 +195,13 @@ namespace TacoTorto.Game
 
             var bd = Rect("Faixa", root, new Vector2(0.5f, 1), new Vector2(0, -128), new Vector2(980, 44));
             badgeGroup = bd.gameObject.AddComponent<CanvasGroup>(); badgeGroup.alpha = 0f; badgeGroup.blocksRaycasts = false;
-            Img(bd, "Fundo", null, new Color(0.04f, 0.1f, 0.09f, 0.78f), Vector2.zero, new Vector2(980, 44), true);
+            Img(bd, "Fundo", PremiumUI.Sprite("fade"), new Color(0.03f, 0.02f, 0.015f, 0.85f), Vector2.zero, new Vector2(980, 44), true);
             badgeText = Label("Texto", bd, 22, true, Vector2.zero, new Vector2(980, 44), TextAlignmentOptions.Center, true);
             badgeText.color = ColorOf(PowerUpType.FourthBall);
 
-            var ts = Rect("Aviso", root, new Vector2(0.5f, 1), new Vector2(0, -186), new Vector2(900, 40));
+            var ts = Rect("Aviso", root, new Vector2(0.5f, 0), new Vector2(0, 156), new Vector2(900, 40));
             toastGroup = ts.gameObject.AddComponent<CanvasGroup>(); toastGroup.alpha = 0f; toastGroup.blocksRaycasts = false;
-            Img(ts, "Fundo", null, new Color(0f, 0f, 0f, 0.5f), Vector2.zero, new Vector2(900, 40), true);
+            Img(ts, "Fundo", PremiumUI.Sprite("fade"), new Color(0.03f, 0.02f, 0.015f, 0.8f), Vector2.zero, new Vector2(900, 40), true);
             toastText = Label("Texto", ts, 20, false, Vector2.zero, new Vector2(900, 40), TextAlignmentOptions.Center, true);
             toastText.color = new Color(0.85f, 0.8f, 0.7f);
 
@@ -309,7 +312,7 @@ namespace TacoTorto.Game
             return Mathf.Sqrt(dx * dx + dy * dy);
         }
 
-        static Sprite MakeIcon(int kind)
+        public static Sprite MakeIcon(int kind)
         {
             const int N = 128;
             var t = new Texture2D(N, N, TextureFormat.RGBA32, false);
