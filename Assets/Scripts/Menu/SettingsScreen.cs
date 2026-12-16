@@ -15,6 +15,8 @@ namespace TacoTorto.Menu
         [SerializeField] TMP_Text musicValue;
         [SerializeField] Slider sfxSlider;
         [SerializeField] TMP_Text sfxValue;
+        [SerializeField] Slider animalsSlider;      // opcional: sons dos animais
+        [SerializeField] TMP_Text animalsValue;
 
         [Header("Gráficos")]
         [SerializeField] Button qualityPrev;
@@ -32,11 +34,13 @@ namespace TacoTorto.Menu
             masterSlider.SetValueWithoutNotify(GameSettings.Master);
             musicSlider.SetValueWithoutNotify(GameSettings.Music);
             sfxSlider.SetValueWithoutNotify(GameSettings.Sfx);
+            if (animalsSlider != null) animalsSlider.SetValueWithoutNotify(GameSettings.Animals);
             RefreshLabels();
 
             masterSlider.onValueChanged.AddListener(v => { GameSettings.SetMaster(v); RefreshLabels(); Tick(); });
             musicSlider.onValueChanged.AddListener(v => { GameSettings.SetMusic(v); RefreshLabels(); });
             sfxSlider.onValueChanged.AddListener(v => { GameSettings.SetSfx(v); RefreshLabels(); Tick(); });
+            if (animalsSlider != null) animalsSlider.onValueChanged.AddListener(v => { GameSettings.SetAnimals(v); RefreshLabels(); });
 
             qualityPrev.onClick.AddListener(() => ChangeQuality(-1));
             qualityNext.onClick.AddListener(() => ChangeQuality(1));
@@ -75,6 +79,7 @@ namespace TacoTorto.Menu
             masterValue.text = Mathf.RoundToInt(GameSettings.Master * 100f) + "%";
             musicValue.text = Mathf.RoundToInt(GameSettings.Music * 100f) + "%";
             sfxValue.text = Mathf.RoundToInt(GameSettings.Sfx * 100f) + "%";
+            if (animalsValue != null) animalsValue.text = Mathf.RoundToInt(GameSettings.Animals * 100f) + "%";
             qualityLabel.text = QualityName(GameSettings.Quality);
             fullscreenLabel.text = Screen.fullScreen ? "LIGADA" : "DESLIGADA";
         }

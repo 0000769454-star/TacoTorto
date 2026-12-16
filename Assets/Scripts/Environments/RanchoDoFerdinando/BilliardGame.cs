@@ -47,6 +47,10 @@ namespace Rancho
         public int Current { get; private set; }
         public readonly int[] Scores = new int[2];
         public event System.Action<DungBall> BallPotted;
+        /// <summary>Fim de cada tacada: (jogador, bolas encaçapadas, houve falta).</summary>
+        public event System.Action<int, int, bool> ShotResolved;
+        /// <summary>Fim da partida: vencedor (0 = humano, 1 = Ferdinando, -1 = empate).</summary>
+        public event System.Action<int> GameEnded;
 
         /// <summary>Opcional: o personagem do adversario informa quando ja esta posicionado para a tacada.</summary>
         public System.Func<bool> opponentReady;
@@ -74,6 +78,7 @@ namespace Rancho
             Instance = this;
             if (GetComponent<PauseMenu>() == null) gameObject.AddComponent<PauseMenu>();
             if (GetComponent<HelpGuide>() == null) gameObject.AddComponent<HelpGuide>();
+            if (GetComponent<CausosController>() == null) gameObject.AddComponent<CausosController>();
 
             // Fisica mais precisa para bolas pequenas e rapidas (so em tempo de execucao).
             Time.fixedDeltaTime = 0.01f;
@@ -307,6 +312,8 @@ public bool TryEggBall(Vector3 point)
 
             int potted = pottedThisShot.Count;
             Scores[Current] += potted;
+            int shooter = Current;
+            bool wasScratch = scratch;
 
             bool keepTurn = false;
             string msg;
@@ -326,6 +333,8 @@ public bool TryEggBall(Vector3 point)
             {
                 msg = "Errou! Passa a vez";
             }
+
+            ShotResolved?.Invoke(shooter, potted, wasScratch);
 
             // Fim de jogo?
             bool allPotted = true;
@@ -351,6 +360,7 @@ public bool TryEggBall(Vector3 point)
             if (Scores[0] == Scores[1]) winnerText = "Empate!";
             else winnerText = (Scores[0] > Scores[1] ? humanName : opponentName) + " venceu!";
             if (Scores[0] > Scores[1] && humanName == "Você") winnerText = "Você venceu!";
+            GameEnded?.Invoke(Scores[0] == Scores[1] ? -1 : (Scores[0] > Scores[1] ? 0 : 1));
         }
 
         Vector3 FindCueSpot()

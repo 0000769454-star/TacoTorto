@@ -15,7 +15,7 @@ namespace Rancho
     /// </summary>
     [DefaultExecutionOrder(500)]
     [RequireComponent(typeof(RanchoCharacter))]
-    public class RanchoModelSkin : MonoBehaviour
+    public partial class RanchoModelSkin : MonoBehaviour
     {
         [Header("Modelo")]
         public GameObject modelPrefab;
@@ -138,6 +138,7 @@ namespace Rancho
                 output.SetSourcePlayable(mixer);
                 graph.Play();
             }
+            SetupHands();
             ready = true;
         }
 
@@ -158,6 +159,7 @@ namespace Rancho
             if (!ready) return;
             float dt = Time.deltaTime;
             float w = Mathf.Clamp01(rc.StanceWeight);
+            RestorePose();
 
             // ---- locomocao
             if (graph.IsValid())
@@ -204,9 +206,8 @@ namespace Rancho
             Quaternion dT = (inv * rc.torso.rotation) * Quaternion.Inverse(torsoRp0);
             bAbd.rotation = Quaternion.Slerp(bAbd.rotation, rootRot * (dT * abd0), w);
 
-            // bracos: IK ate a posicao das maos procedurais (que ja estao no taco / na ponte)
-            SolveArm(uaR, laR, wrR, rc.handR, rc.elbowR, 1f, w);
-            SolveArm(uaL, laL, wrL, rc.handL, rc.elbowL, -1f, w);
+            // bracos, pulsos e dedos
+            StanceArms(w);
 
             // cabeca: olha onde o boneco olha
             if (rc.head != null)
@@ -214,42 +215,6 @@ namespace Rancho
                 Quaternion dH = (inv * rc.head.rotation) * Quaternion.Inverse(headRp0);
                 bHead.rotation = Quaternion.Slerp(bHead.rotation, rootRot * (dH * head0), w);
             }
-        }
-
-        void SolveArm(Transform ua, Transform la, Transform wr, Transform procHand, Transform procElbow, float side, float w)
-        {
-            if (ua == null || la == null || wr == null || procHand == null) return;
-
-            Vector3 S = ua.position, E = la.position, W = wr.position;
-            float l1 = (E - S).magnitude, l2 = (W - E).magnitude;
-            if (l1 < 1e-4f || l2 < 1e-4f) return;
-
-            Vector3 T = procHand.position;
-            Vector3 dirT = T - S;
-            if (dirT.sqrMagnitude < 1e-6f) return;
-            Vector3 Tw = T - dirT.normalized * palmOffset;        // alvo do pulso
-            Vector3 toW = Tw - S;
-            float dist = Mathf.Clamp(toW.magnitude, 0.05f, (l1 + l2) * 0.999f);
-            Vector3 d = toW.sqrMagnitude > 1e-8f ? toW.normalized : Vector3.down;
-
-            float a = (l1 * l1 - l2 * l2 + dist * dist) / (2f * dist);
-            float h = Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - a * a));
-
-            Vector3 pole = procElbow != null ? procElbow.position - S : (Vector3.down + transform.right * side * 0.5f);
-            Vector3 pd = Vector3.ProjectOnPlane(pole, d);
-            if (pd.sqrMagnitude < 1e-6f) pd = Vector3.ProjectOnPlane(Vector3.down + transform.right * side * 0.5f, d);
-            pd.Normalize();
-
-            Vector3 Enew = S + d * a + pd * h;
-            Quaternion q1 = Quaternion.FromToRotation(E - S, Enew - S);
-            Vector3 Wp = Enew + q1 * (W - E);
-            Vector3 Wgoal = S + d * dist;
-            Quaternion q2 = Quaternion.FromToRotation(Wp - Enew, Wgoal - Enew);
-
-            Quaternion uaT = q1 * ua.rotation;
-            Quaternion laT = q2 * q1 * la.rotation;
-            ua.rotation = Quaternion.Slerp(ua.rotation, uaT, w);
-            la.rotation = Quaternion.Slerp(la.rotation, laT, w);
         }
     }
 }

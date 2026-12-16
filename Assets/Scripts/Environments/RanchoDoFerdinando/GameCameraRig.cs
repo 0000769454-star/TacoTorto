@@ -48,6 +48,17 @@ namespace Rancho
         [Tooltip("Suavizacao da rotacao (alto = camera responde rapido ao mouse).")]
         public float walkLookSmooth = 30f;
 
+        [Header("Camera de exploracao (1a pessoa)")]
+        [Tooltip("Definido pelo PlayerWalker: verdadeiro = camera nos olhos do jogador.")]
+        public bool walkFirstPerson;
+        [Tooltip("Altura dos olhos acima dos pes do jogador.")]
+        public float eyeHeight = 1.62f;
+        [Tooltip("Quanto a camera avanca na direcao do olhar (evita ver por dentro da cabeca).")]
+        public float eyeForward = 0.1f;
+
+        float walkEnterTime = -10f;
+        bool prevWalking, prevFirstPerson;
+
         /// <summary>Verdadeiro quando a camera esta na visao elevada (camera fixa, modo Overview, tecla C ou sem bola).</summary>
         public bool IsOverview => fixedTableCamera || mode == Mode.Overview || manualOverview || cue == null || cue.Target == null;
         /// <summary>Verdadeiro quando a camera de exploracao esta ativa.</summary>
@@ -82,8 +93,21 @@ namespace Rancho
         {
             ComputeTarget(out Vector3 pos, out Quaternion rot);
 
+            // Marca o inicio de uma transicao (entrou em exploracao ou trocou 1a/3a pessoa).
+            bool walkingNow = walkTarget != null;
+            if ((walkingNow && !prevWalking) || walkFirstPerson != prevFirstPerson) walkEnterTime = Time.time;
+            prevWalking = walkingNow;
+            prevFirstPerson = walkFirstPerson;
+
             // Camera fixa na mesa: posicao e rotacao exatas, sem deriva.
             if (fixedTableCamera && walkTarget == null)
+            {
+                transform.SetPositionAndRotation(pos, rot);
+                return;
+            }
+
+            // 1a pessoa: depois de uma transicao curta, a camera cola nos olhos, sem atraso.
+            if (walkingNow && walkFirstPerson && Time.time - walkEnterTime > 0.4f)
             {
                 transform.SetPositionAndRotation(pos, rot);
                 return;
@@ -106,6 +130,14 @@ namespace Rancho
                 // Exploracao: 3a pessoa orbitando o jogador (yaw + pitch controlados pelo mouse),
                 // sem atravessar paredes/arvores.
                 Quaternion orbit = Quaternion.Euler(walkPitch, walkYaw, 0f);
+
+                // 1a pessoa: camera nos olhos, olhando na direcao do mouse (sem orbita nem colisao).
+                if (walkFirstPerson)
+                {
+                    pos = walkTarget.position + Vector3.up * eyeHeight + Quaternion.Euler(0f, walkYaw, 0f) * Vector3.forward * eyeForward;
+                    rot = orbit;
+                    return;
+                }
                 Vector3 pivot = walkTarget.position + Vector3.up * walkLookHeight;
                 Vector3 desired = pivot - orbit * Vector3.forward * walkDistance;
                 Vector3 toCam = desired - pivot;

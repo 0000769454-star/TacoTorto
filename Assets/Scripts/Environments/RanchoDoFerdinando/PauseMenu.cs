@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using TacoTorto.Core;
 
 namespace Rancho
 {
@@ -65,6 +66,7 @@ namespace Rancho
             if (!IsOpen) return;
             IsOpen = false;
             Time.timeScale = prevTimeScale;
+            GameSettings.Save();
         }
 
         void Restart()
@@ -76,6 +78,7 @@ namespace Rancho
 
         void GoToMenu()
         {
+            GameSettings.Save();
             IsOpen = false;
             Time.timeScale = 1f;
             Cursor.lockState = CursorLockMode.None;
@@ -140,7 +143,7 @@ namespace Rancho
             {
                 Fill(new Rect(0f, 0f, W, H), new Color(0f, 0f, 0f, 0.55f));
 
-                Rect panel = new Rect(W / 2f - 190f, H / 2f - 150f, 380f, 300f);
+                Rect panel = new Rect(W / 2f - 190f, H / 2f - 225f, 380f, 450f);
                 Fill(panel, new Color(0.08f, 0.05f, 0.03f, 0.92f));
                 Label(new Rect(panel.x, panel.y + 14f, panel.width, 50f), "PAUSADO", titleStyle, gold);
 
@@ -148,6 +151,20 @@ namespace Rancho
                 if (GUI.Button(new Rect(bx, panel.y + 80f, bw, 44f), "Continuar", buttonStyle)) Close();
                 if (GUI.Button(new Rect(bx, panel.y + 136f, bw, 44f), "Reiniciar partida", buttonStyle)) Restart();
                 if (GUI.Button(new Rect(bx, panel.y + 192f, bw, 44f), "Voltar ao menu", buttonStyle)) GoToMenu();
+
+                // Volumes (os mesmos de Opcoes; salvos automaticamente)
+                GameSettings.Load();
+                Label(new Rect(bx, panel.y + 250f, bw, 22f), "Música: " + Mathf.RoundToInt(GameSettings.Music * 100f) + "%", hintStyle, Color.white);
+                float mv = GUI.HorizontalSlider(new Rect(bx, panel.y + 274f, bw, 18f), GameSettings.Music, 0f, 1f);
+                if (!Mathf.Approximately(mv, GameSettings.Music)) GameSettings.SetMusic(mv);
+
+                Label(new Rect(bx, panel.y + 298f, bw, 22f), "Animais: " + Mathf.RoundToInt(GameSettings.Animals * 100f) + "%", hintStyle, Color.white);
+                float av = GUI.HorizontalSlider(new Rect(bx, panel.y + 322f, bw, 18f), GameSettings.Animals, 0f, 1f);
+                if (!Mathf.Approximately(av, GameSettings.Animals)) GameSettings.SetAnimals(av);
+
+                // Camera ao andar (tambem alterna com V durante a exploracao)
+                string camText = "Câmera ao andar: " + (GameSettings.FirstPerson ? "1ª pessoa" : "3ª pessoa");
+                if (GUI.Button(new Rect(bx, panel.y + 354f, bw, 36f), camText, buttonStyle)) { GameSettings.SetFirstPerson(!GameSettings.FirstPerson); GameSettings.Save(); }
 
                 Label(new Rect(panel.x, panel.yMax - 36f, panel.width, 24f), "Esc: continuar", hintStyle, new Color(1f, 1f, 1f, 0.7f));
             }

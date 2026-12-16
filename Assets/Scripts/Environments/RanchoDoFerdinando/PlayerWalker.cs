@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using TacoTorto.Core;
 
 namespace Rancho
 {
@@ -47,6 +49,8 @@ namespace Rancho
         public float maxPitch = 60f;
 
         public bool Walking { get; private set; }
+        /// <summary>Animacao em andamento (ex.: pegando um item): nao anda.</summary>
+        [HideInInspector] public bool busy;
 
         /// <summary>Modo atual do jogador (para HUD, testes e outros sistemas).</summary>
         public PlayerMode Mode
@@ -66,6 +70,48 @@ namespace Rancho
 
         CharacterController cc;
         float camYaw, camPitch, vy;
+
+        // ---- 1a / 3a pessoa ----
+        struct HiddenRenderer { public Renderer r; public ShadowCastingMode mode; }
+        readonly System.Collections.Generic.List<HiddenRenderer> hiddenRenderers = new System.Collections.Generic.List<HiddenRenderer>();
+        bool bodyHidden;
+
+        void PitchLimits(out float lo, out float hi)
+        {
+            if (GameSettings.FirstPerson) { lo = -80f; hi = 80f; }
+            else { lo = minPitch; hi = maxPitch; }
+        }
+
+        // Liga/desliga a 1a pessoa na camera e esconde o corpo (continua projetando sombra).
+        void ApplyCameraView()
+        {
+            bool want = Walking && GameSettings.FirstPerson;
+            if (cameraRig != null) cameraRig.walkFirstPerson = want;
+            if (want == bodyHidden) return;
+            bodyHidden = want;
+            if (want)
+            {
+                foreach (var r in GetComponentsInChildren<Renderer>(true))
+                {
+                    hiddenRenderers.Add(new HiddenRenderer { r = r, mode = r.shadowCastingMode });
+                    r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                }
+            }
+            else
+            {
+                foreach (var h in hiddenRenderers) if (h.r != null) h.r.shadowCastingMode = h.mode;
+                hiddenRenderers.Clear();
+            }
+        }
+
+        void ToggleCameraView()
+        {
+            GameSettings.SetFirstPerson(!GameSettings.FirstPerson);
+            PitchLimits(out float lo, out float hi);
+            camPitch = Mathf.Clamp(camPitch, lo, hi);
+            ApplyCameraView();
+            GameSettings.Save();
+        }
         GUIStyle hintStyle, modeStyle;
 
         void Awake()
@@ -87,6 +133,7 @@ namespace Rancho
         void OnDisable()
         {
             if (Walking) StopWalking();
+            ApplyCameraView();
             Cursor.visible = true;
         }
 
@@ -116,27 +163,32 @@ namespace Rancho
             {
                 if (Walking) StopWalking(); else StartWalking();
             }
+            // V: alterna entre 1a e 3a pessoa enquanto anda.
+            if (!locked && kb != null && Walking && kb.vKey.wasPressedThisFrame) ToggleCameraView();
+
             // Fora da minha vez (ou durante a tacada) a exploracao termina sozinha.
             if (Walking && !myTurn) StopWalking();
 
-            if (Walking)
-            {
-                // Jukebox aberta = cursor livre para clicar; fechada = cursor travado para a camera.
-                SetCursorLocked(!locked);
-                if (!locked) Move();
-            }
+            if (Walking && !locked) Move();
+            ApplyCameraView();
 
             // So libera mira/tacada quando o personagem chegou na posicao de tacada.
             if (cue != null)
                 cue.InputEnabled = myTurn && !locked && !Walking && character != null && character.InPosition;
 
-            // Esconde o cursor (taco do mouse) enquanto o jogador posiciona, mira ou da a tacada:
-            // ele aparecia ao lado do taco do jogo e atrapalhava a linha de mira.
-            if (!Walking)
+            // Cursor do mouse: invisivel durante a cena do jogo. So aparece com pausa, ajuda,
+            // jukebox ou na tela de fim de partida (que tem botoes). Andando, fica travado (camera).
+            var gm = BilliardGame.Instance;
+            bool needCursor = locked || (gm != null && gm.Phase == BilliardGame.State.GameOver);
+            if (needCursor)
             {
-                PlayerMode m = Mode;
-                bool hideCursor = !locked && (m == PlayerMode.Positioning || m == PlayerMode.Aiming || m == PlayerMode.Striking);
-                Cursor.visible = !hideCursor;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+            else
+            {
+                Cursor.lockState = Walking ? CursorLockMode.Locked : CursorLockMode.None;
+                Cursor.visible = false;
             }
         }
 
@@ -144,7 +196,8 @@ namespace Rancho
         {
             Walking = true;
             camYaw = transform.eulerAngles.y;
-            camPitch = cameraRig != null ? Mathf.Clamp(cameraRig.walkPitch, minPitch, maxPitch) : 14f;
+            PitchLimits(out float sLo, out float sHi);
+            camPitch = cameraRig != null ? Mathf.Clamp(cameraRig.walkPitch, sLo, sHi) : 14f;
             vy = 0f;
             if (character != null) character.overrideFree = true;
             if (cameraRig != null)
@@ -176,7 +229,8 @@ namespace Rancho
                 Vector2 d = mouse.delta.ReadValue();
                 camYaw = Mathf.Repeat(camYaw + d.x * mouseYawSensitivity, 360f);
                 float py = invertY ? d.y : -d.y;
-                camPitch = Mathf.Clamp(camPitch + py * mousePitchSensitivity, minPitch, maxPitch);
+                PitchLimits(out float pLo, out float pHi);
+                camPitch = Mathf.Clamp(camPitch + py * mousePitchSensitivity, pLo, pHi);
             }
             if (cameraRig != null)
             {
@@ -195,10 +249,17 @@ namespace Rancho
             Vector3 wish = cy * new Vector3(h, 0f, v);
             if (wish.sqrMagnitude > 1f) wish.Normalize();
 
+            if (busy) wish = Vector3.zero;
+
             float speed = kb.leftShiftKey.isPressed ? runSpeed : walkSpeed;
             Vector3 motion = wish * speed * Time.deltaTime;
 
-            if (wish.sqrMagnitude > 0.01f)
+            if (GameSettings.FirstPerson)
+            {
+                // 1a pessoa: o corpo acompanha o olhar (itens seguram na frente da camera).
+                if (!busy) transform.rotation = Quaternion.Euler(0f, camYaw, 0f);
+            }
+            else if (wish.sqrMagnitude > 0.01f)
             {
                 Quaternion want = Quaternion.LookRotation(wish, Vector3.up);
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, want, turnSpeed * Time.deltaTime);
@@ -252,6 +313,12 @@ namespace Rancho
             GUI.DrawTexture(new Rect(8f, 8f, 300f, 24f), Texture2D.whiteTexture);
             GUI.color = new Color(1f, 0.85f, 0.5f, 1f);
             GUI.Label(new Rect(14f, 10f, 290f, 22f), label, modeStyle);
+
+            if (Walking)
+            {
+                GUI.color = new Color(1f, 1f, 1f, 0.8f);
+                GUI.Label(new Rect(14f, 34f, 300f, 22f), "[V] Câmera: " + (GameSettings.FirstPerson ? "1ª pessoa" : "3ª pessoa"), modeStyle);
+            }
 
             GUI.color = old;
         }

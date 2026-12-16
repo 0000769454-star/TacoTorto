@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using TacoTorto.Core;
 
 namespace Rancho
 {
@@ -29,6 +30,21 @@ namespace Rancho
         float speed, walkPhase, pitch, yaw, seed, grazeLeft, nextGraze, nextVoice, greetCd, nextFlick, flick, fleeLeft, fleeCd;
         bool flickLeft, heldByMe;
         static AudioClip mooClip, cluckClip;
+        float curVoiceVol;
+
+        void OnEnable()
+        {
+            GameSettings.Load();
+            GameSettings.Changed += ApplyVoiceVolume;
+        }
+
+        void OnDisable() { GameSettings.Changed -= ApplyVoiceVolume; }
+
+        // Mantem o volume do som que esta tocando em dia com o slider de Animais.
+        void ApplyVoiceVolume()
+        {
+            if (src != null) src.volume = curVoiceVol * GameSettings.Animals;
+        }
 
         void Start()
         {
@@ -168,7 +184,7 @@ namespace Rancho
             if (!enableVoice || src == null || src.isPlaying) return;
             if (species == Species.Cow) { if (mooClip == null) mooClip = BuildMoo(); src.clip = mooClip; }
             else { if (cluckClip == null) cluckClip = BuildCluck(); src.clip = cluckClip; }
-            src.volume = voiceVolume * vol; src.pitch = voicePitch * pitchMul * Random.Range(0.94f, 1.06f); src.Play();
+            curVoiceVol = voiceVolume * vol; src.volume = curVoiceVol * GameSettings.Animals; src.pitch = voicePitch * pitchMul * Random.Range(0.94f, 1.06f); src.Play();
         }
 
         static AudioClip BuildMoo()
