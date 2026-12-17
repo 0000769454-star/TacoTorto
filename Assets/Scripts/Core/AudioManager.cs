@@ -130,6 +130,12 @@ namespace TacoTorto.Core
         /// <summary>Abaixa a música ambiente (0 = muda, 1 = normal), p.ex. enquanto a jukebox toca.</summary>
         public void SetDuck(float d) { duck = Mathf.Clamp01(d); Apply(); }
 
+        // Usados pelas jukeboxes dos cenários (Rancho e Sala de Aula).
+        public void PauseMusic() { if (musicSource != null) musicSource.Pause(); }
+        public void ResumeMusic() { if (musicSource != null) musicSource.UnPause(); }
+        public void StopMusic() { if (musicSource != null) musicSource.Stop(); }
+        public bool MusicPlaying => musicSource != null && musicSource.isPlaying;
+
         public void PlayMusic(AudioClip clip)
         {
             if (musicSource == null || clip == null) return;
