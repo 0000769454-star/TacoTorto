@@ -30,7 +30,10 @@ namespace TacoTorto.Core
             PendingMode = mode;
             MatchRequested?.Invoke(type, mode);
 
-            string scene = mode != null && !string.IsNullOrEmpty(mode.sceneName) ? mode.sceneName : GameSceneName;
+            // Prioridade: cena da modalidade -> cenário escolhido no menu -> cena padrão.
+            string scene = mode != null && !string.IsNullOrEmpty(mode.sceneName) ? mode.sceneName
+                         : !string.IsNullOrEmpty(MatchSetup.ScenarioScene) ? MatchSetup.ScenarioScene
+                         : GameSceneName;
             if (!Application.CanStreamedLevelBeLoaded(scene)) return false;
 
             SceneManager.LoadScene(scene);

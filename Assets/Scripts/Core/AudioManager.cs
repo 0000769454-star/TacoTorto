@@ -67,7 +67,7 @@ namespace TacoTorto.Core
 
         void PlayMusicForScene(string sceneName, bool immediate)
         {
-            AudioClip want = sceneName == gameSceneName && gameMusic != null ? gameMusic : menuMusic;
+            AudioClip want = (sceneName == gameSceneName || ScenarioCatalog.IsScenarioScene(sceneName)) && gameMusic != null ? gameMusic : menuMusic;
             if (want == null) return;
             if (immediate) PlayMusic(want); else CrossfadeTo(want, 0.8f);
         }

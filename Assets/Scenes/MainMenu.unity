@@ -68614,7 +68614,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Mesa
+  m_text: Cenário
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: b6fdda856e1b69d42a95118d9a409d7d, type: 2}
   m_sharedMaterial: {fileID: -8027616968522812664, guid: b6fdda856e1b69d42a95118d9a409d7d, type: 2}

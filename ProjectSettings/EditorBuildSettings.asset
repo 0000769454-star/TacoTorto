@@ -11,4 +11,13 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Game.unity
     guid: d97385ae369bd7a4f8aec5d8b4daef08
+  - enabled: 1
+    path: Assets/Scenarios/Deivisson/Scenes/Game_Deivisson.unity
+    guid: 1b7d1460a2cc413b836a6682f1ad5b95
+  - enabled: 1
+    path: Assets/Scenes/Environments/RanchoDoFerdinando/RanchoDoFerdinando.unity
+    guid: 3d68b5f080967c54da040cbde2878787
+  - enabled: 1
+    path: Assets/Scenarios/Luiz/Scenes/Game_Luiz.unity
+    guid: aa373f08681c4d029dd0f269f0e77a10
   m_configObjects: {}

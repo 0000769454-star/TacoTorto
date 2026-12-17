@@ -26,6 +26,7 @@ namespace TacoTorto.Menu
         [SerializeField] GameModeDefinition[] modes;
 
         static readonly int[] BestOfValues = { 1, 3, 5 };
+        System.Collections.Generic.List<ScenarioCatalog.Scenario> scenarios;
 
         void Awake()
         {
@@ -37,7 +38,12 @@ namespace TacoTorto.Menu
 
             difficulty.SetOptions(new[] { "Fácil", "Médio", "Difícil" }, 1);
             bestOf.SetOptions(new[] { "1 rodada", "3 rodadas", "5 rodadas" }, 0);
-            tableTheme.SetOptions(MatchSetup.TableThemeNames, 0);
+            // O seletor que era "Mesa" agora escolhe o cenário (cada cenário é uma cena independente).
+            scenarios = ScenarioCatalog.Available();
+            if (scenarios.Count == 0) scenarios.Add(ScenarioCatalog.All[0]);
+            var scenarioNames = new string[scenarios.Count];
+            for (int i = 0; i < scenarios.Count; i++) scenarioNames[i] = scenarios[i].displayName;
+            tableTheme.SetOptions(scenarioNames, 0);
 
             opponent.Changed += _ => Refresh();
             mode.Changed += _ => Refresh();
@@ -65,6 +71,9 @@ namespace TacoTorto.Menu
             MatchSetup.Difficulty = (Difficulty)difficulty.Index;
             MatchSetup.BestOf = BestOfValues[Mathf.Clamp(bestOf.Index, 0, BestOfValues.Length - 1)];
             MatchSetup.TableTheme = tableTheme.Index;
+            var sc = scenarios[Mathf.Clamp(tableTheme.Index, 0, scenarios.Count - 1)];
+            MatchSetup.ScenarioScene = sc.sceneName;
+            MatchSetup.ScenarioName = sc.displayName;
         }
 
         void StartMatch()
